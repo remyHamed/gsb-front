@@ -1,0 +1,11 @@
+services:
+  front:
+    build:
+      context: .
+      target: dev
+    container_name: gsb_front
+    ports:
+      - "4200:4200"
+    volumes:
+      - .:/app
+      - /app/node_modules
