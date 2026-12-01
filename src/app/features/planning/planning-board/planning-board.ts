@@ -14,7 +14,7 @@ import { EmployeeService } from '../../../core/services/employeeService';
   standalone: true,
   imports: [ReactiveFormsModule],
   templateUrl: './planning-board.html',
-  styleUrl: './planning-board.css',
+  styleUrl: './planning-board.scss',
 })
 export class PlanningBoard implements OnInit {
   private readonly fb = inject(FormBuilder);

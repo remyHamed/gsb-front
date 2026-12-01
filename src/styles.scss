@@ -1,1 +1,74 @@
 /* You can add global styles to this file, and also import other style files */
+:root {
+  /* Couleurs principales */
+  --dora-blue: #0096D6;        /* Bleu Doraemon officiel */
+  --dora-blue-light: #E6F6FD;  /* Fond doux type ciel d'été */
+  --dora-white: #FFFFFF;       /* Le ventre / la poche magique */
+  
+  /* Accents */
+  --dora-red: #E60012;         /* Le nez et le collier */
+  --dora-yellow: #FFD400;      /* Le grelot */
+  --dora-pink: #FF9EAA;        /* La Porte Magique (Dokodemo Door) */
+  --dora-brown: #8B4513;       /* Les Dorayakis */
+
+  /* UI & Bordures */
+  --dora-ink: #222222;         /* Noir doux style encrage manga */
+  --dora-bg: #F4FAFE;          /* Arrière-plan général */
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Quicksand:wght@500;600&display=swap');
+
+body {
+  background-color: var(--dora-bg);
+  color: var(--dora-ink);
+  font-family: 'Quicksand', sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: 'Fredoka', sans-serif;
+  color: var(--dora-blue);
+}
+
+/* Carte style Poche 4D / Manga */
+.dora-card {
+  background: var(--dora-white);
+  border: 2px solid var(--dora-ink);
+  border-radius: 20px;
+  box-shadow: 4px 4px 0px var(--dora-ink);
+  padding: 1.5rem;
+}
+
+/* Bouton Grelot */
+.btn-bell {
+  background-color: var(--dora-yellow);
+  color: var(--dora-ink);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  border: 2px solid var(--dora-ink);
+  border-radius: 50px;
+  padding: 0.6rem 1.4rem;
+  box-shadow: 3px 3px 0px var(--dora-ink);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0px var(--dora-ink);
+  }
+
+  &:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0px var(--dora-ink);
+  }
+}
+
+/* Badge Nez Rouge */
+.badge-nose {
+  background-color: var(--dora-red);
+  color: var(--dora-white);
+  border: 2px solid var(--dora-ink);
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
