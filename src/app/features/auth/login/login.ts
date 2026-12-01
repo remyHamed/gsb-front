@@ -4,9 +4,10 @@ import { Auth } from '../../../core/auth/auth';
 import { Router, RouterLink } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { finalize } from 'rxjs';
+import { DoraMascotComponent } from '../../../shared/components/dora-mascot/dora-mascot.component';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, DoraMascotComponent],
   selector: 'app-login',
   standalone: true,
   styleUrl: './login.scss',
