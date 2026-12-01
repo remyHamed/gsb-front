@@ -59,12 +59,16 @@ describe('jwtInterceptor', () => {
     req.flush([]);
   });
 
-  it('should logout and navigate to /login on 401 Unauthorized response', () => {
+  it('should logout, navigate to /login and rethrow error on 401 Unauthorized response', () => {
     authStub.token.mockReturnValue('expired-token');
+    let capturedError: unknown;
 
     http.get(`${environment.apiUrl}/employees`).subscribe({
-      error: () => {
-        // Erreur attendue
+      next: () => {
+        throw new Error('Expected HTTP call to fail with 401');
+      },
+      error: (err) => {
+        capturedError = err;
       },
     });
 
@@ -73,5 +77,6 @@ describe('jwtInterceptor', () => {
 
     expect(authStub.logout).toHaveBeenCalledOnce();
     expect(routerStub.navigate).toHaveBeenCalledWith(['/login']);
+    expect(capturedError).toBeTruthy();
   });
 });
