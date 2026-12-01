@@ -4,7 +4,6 @@ import { vi } from 'vitest';
 import { PlanningBoard } from './planning-board';
 import { WeekService } from '../../../core/services/week.service';
 import { ShiftService } from '../../../core/services/shift.service';
-
 import { Week } from '../../../core/models/week.model';
 import { Shift } from '../../../core/models/shift.model';
 import { Employee } from '../../../core/models/employee.model';
@@ -22,6 +21,7 @@ describe('PlanningBoard', () => {
   let shiftServiceStub: {
     getByWeek: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
+    assignEmployee: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
   let employeeServiceStub: {
@@ -43,6 +43,16 @@ describe('PlanningBoard', () => {
       availableSlots: {},
       excludedDates: [],
       accountId: 'acc-1',
+    },
+    {
+      id: 2,
+      name: 'Bob Dupont',
+      weeklyHours: 35,
+      isActive: true,
+      skills: ['cuisine'],
+      availableSlots: {},
+      excludedDates: [],
+      accountId: 'acc-2',
     },
   ];
 
@@ -68,6 +78,7 @@ describe('PlanningBoard', () => {
     shiftServiceStub = {
       getByWeek: vi.fn().mockReturnValue(of(mockShifts)),
       create: vi.fn(),
+      assignEmployee: vi.fn(),
       delete: vi.fn().mockReturnValue(of(undefined)),
     };
 
@@ -111,6 +122,28 @@ describe('PlanningBoard', () => {
     expect(shiftServiceStub.getByWeek).toHaveBeenCalledWith(2);
   });
 
+  it('should create a week and select it', () => {
+    const newWeek: Week = { id: 3, year: 2026, weekNumber: 51, startDate: '2026-12-14' };
+    weekServiceStub.create.mockReturnValue(of(newWeek));
+    shiftServiceStub.getByWeek.mockReturnValue(of([]));
+
+    component.weekForm.setValue({
+      year: 2026,
+      weekNumber: 51,
+      startDate: '2026-12-14',
+    });
+    component.onCreateWeek();
+    fixture.detectChanges();
+
+    expect(weekServiceStub.create).toHaveBeenCalledWith({
+      year: 2026,
+      weekNumber: 51,
+      startDate: '2026-12-14',
+    });
+    expect(component.weeks().length).toBe(3);
+    expect(component.selectedWeekId()).toBe(3);
+  });
+
   it('should trigger schedule generation and reload shifts for current week', () => {
     component.onGenerateSchedule();
     fixture.detectChanges();
@@ -148,5 +181,19 @@ describe('PlanningBoard', () => {
       skillsRequired: ['cuisine'],
     });
     expect(component.shifts().length).toBe(2);
+  });
+
+  it('should manually assign an employee to a shift and update the shift state', () => {
+    const updatedShift: Shift = {
+      ...mockShifts[0],
+      assignedEmployeeIds: [1, 2],
+    };
+    shiftServiceStub.assignEmployee.mockReturnValue(of(updatedShift));
+
+    component.onAssignEmployee(10, 2);
+    fixture.detectChanges();
+
+    expect(shiftServiceStub.assignEmployee).toHaveBeenCalledWith(10, 2);
+    expect(component.shifts()[0].assignedEmployeeIds).toEqual([1, 2]);
   });
 });

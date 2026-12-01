@@ -4,7 +4,6 @@ import { finalize, switchMap } from 'rxjs';
 import { Employee } from '../../../core/models/employee.model';
 import { Shift } from '../../../core/models/shift.model';
 import { Week } from '../../../core/models/week.model';
-
 import { ShiftService } from '../../../core/services/shift.service';
 import { WeekService } from '../../../core/services/week.service';
 import { EmployeeService } from '../../../core/services/employeeService';
@@ -29,6 +28,7 @@ export class PlanningBoard implements OnInit {
 
   readonly isLoading = signal(false);
   readonly isGenerating = signal(false);
+  readonly isWeekFormOpen = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
   readonly employeeNameMap = computed(() => {
@@ -37,6 +37,16 @@ export class PlanningBoard implements OnInit {
       map.set(emp.id, emp.name);
     }
     return map;
+  });
+
+  readonly activeEmployees = computed(() =>
+    this.employees().filter((emp) => emp.isActive)
+  );
+
+  readonly weekForm = this.fb.nonNullable.group({
+    year: [new Date().getFullYear(), [Validators.required, Validators.min(2024)]],
+    weekNumber: [1, [Validators.required, Validators.min(1), Validators.max(53)]],
+    startDate: ['', [Validators.required]],
   });
 
   readonly shiftForm = this.fb.nonNullable.group({
@@ -65,6 +75,7 @@ export class PlanningBoard implements OnInit {
         if (weeks.length > 0) {
           this.onSelectWeek(weeks[0].id);
         } else {
+          this.isWeekFormOpen.set(true);
           this.isLoading.set(false);
         }
       },
@@ -72,6 +83,28 @@ export class PlanningBoard implements OnInit {
         this.isLoading.set(false);
         this.errorMessage.set('Impossible de charger les semaines.');
       },
+    });
+  }
+
+  toggleWeekForm(): void {
+    this.isWeekFormOpen.update((open) => !open);
+  }
+
+  onCreateWeek(): void {
+    if (this.weekForm.invalid) {
+      return;
+    }
+
+    const dto = this.weekForm.getRawValue();
+    this.errorMessage.set(null);
+
+    this.weekService.create(dto).subscribe({
+      next: (created) => {
+        this.weeks.update((list) => [...list, created]);
+        this.isWeekFormOpen.set(false);
+        this.onSelectWeek(created.id);
+      },
+      error: () => this.errorMessage.set('Impossible de créer la semaine.'),
     });
   }
 
@@ -139,6 +172,22 @@ export class PlanningBoard implements OnInit {
       });
   }
 
+  onAssignEmployee(shiftId: number, employeeId: number): void {
+    if (!employeeId) {
+      return;
+    }
+
+    this.errorMessage.set(null);
+    this.shiftService.assignEmployee(shiftId, employeeId).subscribe({
+      next: (updatedShift) => {
+        this.shifts.update((list) =>
+          list.map((s) => (s.id === shiftId ? updatedShift : s))
+        );
+      },
+      error: () => this.errorMessage.set("Impossible d'assigner cet employé au créneau."),
+    });
+  }
+
   onDeleteShift(shiftId: number): void {
     this.shiftService.delete(shiftId).subscribe({
       next: () => {
@@ -146,6 +195,12 @@ export class PlanningBoard implements OnInit {
       },
       error: () => this.errorMessage.set('Impossible de supprimer le créneau.'),
     });
+  }
+
+  getAvailableEmployeesForShift(shift: Shift): Employee[] {
+    return this.activeEmployees().filter(
+      (emp) => !shift.assignedEmployeeIds.includes(emp.id)
+    );
   }
 
   getEmployeeName(employeeId: number): string {
