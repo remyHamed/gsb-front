@@ -31,11 +31,10 @@ describe('Register', () => {
     fixture.detectChanges();
   });
 
-  it('should keep form invalid when email is invalid or password is too short', () => {
+  it('should keep form invalid when email is invalid or password is under 8 chars', () => {
     component.registerForm.setValue({
       email: 'bad-email',
-      password: '123',
-      role: 'ROLE_EMPLOYEE',
+      password: '1234567',
     });
     fixture.detectChanges();
 
@@ -44,15 +43,14 @@ describe('Register', () => {
     expect(submitBtn.disabled).toBe(true);
   });
 
-  it('should call auth.register with roles array and navigate to /login on valid submit', () => {
+  it('should call auth.register and navigate to /login on valid submit', () => {
     authStub.register.mockReturnValue(
-      of({ id: '1', email: 'new@gsb.fr', roles: ['ROLE_MANAGER'] })
+      of({ id: '1', email: 'new@gsb.fr', roles: ['ROLE_EMPLOYEE'] })
     );
 
     component.registerForm.setValue({
       email: 'new@gsb.fr',
       password: 'Password123!',
-      role: 'ROLE_MANAGER',
     });
     fixture.detectChanges();
 
@@ -61,7 +59,6 @@ describe('Register', () => {
     expect(authStub.register).toHaveBeenCalledWith({
       email: 'new@gsb.fr',
       password: 'Password123!',
-      roles: ['ROLE_MANAGER'],
     });
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
   });
@@ -74,7 +71,6 @@ describe('Register', () => {
     component.registerForm.setValue({
       email: 'existing@gsb.fr',
       password: 'Password123!',
-      role: 'ROLE_EMPLOYEE',
     });
     component.onSubmit();
     fixture.detectChanges();

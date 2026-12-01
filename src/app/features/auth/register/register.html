@@ -26,7 +26,7 @@
       </div>
 
       <div class="form-group">
-        <label for="password">Mot de passe (6 caractères min.)</label>
+        <label for="password">Mot de passe (8 caractères min.)</label>
         <input
           id="password"
           type="password"
@@ -34,14 +34,6 @@
           placeholder="••••••••"
           autocomplete="new-password"
         />
-      </div>
-
-      <div class="form-group">
-        <label for="role">Rôle</label>
-        <select id="role" formControlName="role">
-          <option value="ROLE_EMPLOYEE">Employé</option>
-          <option value="ROLE_MANAGER">Manager</option>
-        </select>
       </div>
 
       <button type="submit" [disabled]="registerForm.invalid || isLoading()">

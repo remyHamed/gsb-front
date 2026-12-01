@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/guard/auth.guard';
 import { MainLayout } from './layouts/main-layout/main-layout';
+import { managerGuard } from './core/auth/guard/manager.guard';
 
 export const routes: Routes = [
   {
@@ -23,6 +24,7 @@ export const routes: Routes = [
       },
       {
         path: 'employees',
+        canActivate: [managerGuard],
         loadComponent: () =>
           import('./features/employees/employee-list/employee-list').then((m) => m.EmployeeList),
       },

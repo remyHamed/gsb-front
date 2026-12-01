@@ -5,6 +5,10 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface AuthResponse {
+  token: string;
+}
+
 export interface RegisterRequest {
   email: string;
   password: string;
@@ -15,10 +19,7 @@ export interface RegisterResponse {
   id: string;
   email: string;
   roles: Role[];
-}
-
-export interface AuthResponse {
-  token: string;
+  isActive?: boolean;
 }
 
 export interface DecodedToken {

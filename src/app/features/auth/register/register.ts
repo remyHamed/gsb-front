@@ -1,13 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { Role } from '../../../core/models/role.model';
 import { Auth } from '../../../core/auth/auth';
-import { Router } from '@angular/router';
 import { DoraMascotComponent } from '../../../shared/components/dora-mascot/dora-mascot.component';
 
 @Component({
-  imports: [DoraMascotComponent, ReactiveFormsModule],
+  imports: [DoraMascotComponent, ReactiveFormsModule, RouterLink],
   selector: 'app-register',
   styleUrl: './register.scss',
   templateUrl: './register.html',
@@ -22,8 +21,7 @@ export class Register {
 
   readonly registerForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
-    role: ['ROLE_EMPLOYEE' as Role, [Validators.required]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
   });
 
   onSubmit(): void {
@@ -34,15 +32,11 @@ export class Register {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    const { email, password, role } = this.registerForm.getRawValue();
+    const { email, password } = this.registerForm.getRawValue();
 
     this.auth
-      .register({ email, password, roles: [role] })
-      .pipe(
-        finalize(() => {
-          this.isLoading.set(false);
-        })
-      )
+      .register({ email, password })
+      .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: () => {
           this.router.navigate(['/login']);

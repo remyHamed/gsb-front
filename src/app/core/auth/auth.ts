@@ -33,10 +33,9 @@ export class Auth {
   });
 
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
-  readonly isAdmin = computed(() => this.hasRole('ROLE_ADMIN'));
   readonly isManager = computed(
-    () => this.hasRole('ROLE_ADMIN') || this.hasRole('ROLE_MANAGER')
-  );
+      () => this.hasRole('ROLE_MANAGER') || this.hasRole('ROLE_ADMIN')
+    );
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return this.http
