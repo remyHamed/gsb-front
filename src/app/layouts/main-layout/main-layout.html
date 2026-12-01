@@ -1,0 +1,28 @@
+<div class="app-shell">
+  <header class="navbar">
+    <div class="navbar-brand">
+      <app-dora-mascot [size]="36" />
+      <span class="brand-title">GSB Planning</span>
+    </div>
+
+    <nav class="navbar-links">
+      <a routerLink="/planning" routerLinkActive="active">Planning</a>
+      @if (auth.isManager()) {
+        <a routerLink="/employees" routerLinkActive="active">Employés</a>
+      }
+    </nav>
+
+    <div class="navbar-user">
+      @if (auth.currentUser(); as user) {
+        <span class="user-email" data-testid="user-email">{{ user.username }}</span>
+      }
+      <button type="button" class="btn-logout" data-testid="logout-btn" (click)="onLogout()">
+        Déconnexion
+      </button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <router-outlet />
+  </main>
+</div>
