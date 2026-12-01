@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/guard/auth.guard';
+import { MainLayout } from './layouts/main-layout/main-layout';
 
 export const routes: Routes = [
   {
@@ -11,7 +13,28 @@ export const routes: Routes = [
   },
   {
     path: '',
-    redirectTo: 'login',
-    pathMatch: 'full',
+    component: MainLayout,
+    canActivate: [authGuard],
+    children: [
+      {
+        path: 'planning',
+        loadComponent: () =>
+          import('./features/planning/planning-board/planning-board').then((m) => m.PlanningBoard),
+      },
+      {
+        path: 'employees',
+        loadComponent: () =>
+          import('./features/employees/employee-list/employee-list').then((m) => m.EmployeeList),
+      },
+      {
+        path: '',
+        redirectTo: 'planning',
+        pathMatch: 'full',
+      },
+    ],
+  },
+  {
+    path: '**',
+    redirectTo: 'planning',
   },
 ];
