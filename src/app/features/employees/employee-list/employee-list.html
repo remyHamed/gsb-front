@@ -1,0 +1,84 @@
+<section class="employees-page">
+  <header class="page-header">
+    <h1>Équipe & Employés</h1>
+    <p class="subtitle">Gérez les contrats, horaires hebdomadaires et compétences</p>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <div class="card create-card">
+    <h2>Ajouter un employé</h2>
+    <form [formGroup]="createForm" (ngSubmit)="onCreateSubmit()" class="create-form">
+      <div class="field">
+        <label for="name">Nom complet</label>
+        <input id="name" type="text" formControlName="name" placeholder="Alice Martin" />
+      </div>
+
+      <div class="field">
+        <label for="weeklyHours">Heures / semaine</label>
+        <input id="weeklyHours" type="number" formControlName="weeklyHours" min="1" max="60" />
+      </div>
+
+      <div class="field">
+        <label for="accountId">ID Compte utilisateur</label>
+        <input id="accountId" type="text" formControlName="accountId" placeholder="uuid-compte" />
+      </div>
+
+      <div class="field">
+        <label for="skillsInput">Compétences (séparées par virgule)</label>
+        <input id="skillsInput" type="text" formControlName="skillsInput" placeholder="cuisine, service" />
+      </div>
+
+      <button type="submit" [disabled]="createForm.invalid || isSubmitting()">
+        {{ isSubmitting() ? 'Ajout...' : 'Ajouter' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card table-card">
+    @if (isLoading()) {
+      <p class="empty-state">Chargement des employés...</p>
+    } @else if (employees().length === 0) {
+      <p class="empty-state">Aucun employé enregistré.</p>
+    } @else {
+      <table class="employees-table">
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Contrat</th>
+            <th>Compétences</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (emp of employees(); track emp.id) {
+            <tr>
+              <td class="emp-name">{{ emp.name }}</td>
+              <td>{{ emp.weeklyHours }}h / sem</td>
+              <td>
+                <div class="skills-list">
+                  @for (skill of emp.skills; track skill) {
+                    <span class="badge">{{ skill }}</span>
+                  }
+                </div>
+              </td>
+              <td>
+                <span class="status" [class.active]="emp.isActive">
+                  {{ emp.isActive ? 'Actif' : 'Inactif' }}
+                </span>
+              </td>
+              <td>
+                <button type="button" class="btn-danger" (click)="onDelete(emp.id)">
+                  Supprimer
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>
