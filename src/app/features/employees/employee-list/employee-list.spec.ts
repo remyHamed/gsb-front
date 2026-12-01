@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { EmployeeList } from './employee-list';
-
 import { Employee } from '../../../core/models/employee.model';
 import { EmployeeService } from '../../../core/services/employeeService';
 
@@ -17,14 +16,16 @@ describe('EmployeeList', () => {
 
   const mockEmployees: Employee[] = [
     {
-      id: 1,
-      name: 'Alice Martin',
+      id: 'emp-uuid-1',
+      firstName: 'Alice',
+      lastName: 'Martin',
+      dateAnciennete: '2024-01-15',
       weeklyHours: 35,
       isActive: true,
       skills: ['cuisine', 'plonge'],
       availableSlots: {},
-      excludedDates: [],
-      accountId: 'acc-1',
+      datesExclues: [],
+      accountId: 'acc-uuid-1',
     },
   ];
 
@@ -56,30 +57,39 @@ describe('EmployeeList', () => {
 
   it('should create a new employee and append it to the list', () => {
     const createdEmployee: Employee = {
-      id: 2,
-      name: 'Bob Dupont',
+      id: 'emp-uuid-2',
+      firstName: 'Bob',
+      lastName: 'Dupont',
+      dateAnciennete: '2025-03-01',
       weeklyHours: 39,
       isActive: true,
       skills: ['service', 'bar'],
       availableSlots: {},
-      excludedDates: [],
-      accountId: 'acc-2',
+      datesExclues: [],
+      accountId: '22222222-2222-2222-2222-222222222222',
     };
     employeeServiceStub.create.mockReturnValue(of(createdEmployee));
 
     component.createForm.setValue({
-      name: 'Bob Dupont',
+      firstName: 'Bob',
+      lastName: 'Dupont',
+      dateAnciennete: '2025-03-01',
       weeklyHours: 39,
-      accountId: 'acc-2',
+      accountId: '22222222-2222-2222-2222-222222222222',
       skillsInput: 'service, bar',
     });
+    component.selectedDays.set([1, 2, 3, 4, 5]);
     component.onCreateSubmit();
     fixture.detectChanges();
 
     expect(employeeServiceStub.create).toHaveBeenCalledWith({
-      name: 'Bob Dupont',
+      firstName: 'Bob',
+      lastName: 'Dupont',
+      dateAnciennete: '2025-03-01',
       weeklyHours: 39,
-      accountId: 'acc-2',
+      accountId: '22222222-2222-2222-2222-222222222222',
+      joursDisponibles: [1, 2, 3, 4, 5],
+      datesExclues: [],
       skills: ['service', 'bar'],
     });
     expect(component.employees().length).toBe(2);
@@ -88,10 +98,10 @@ describe('EmployeeList', () => {
   it('should delete an employee and remove it from the list', () => {
     employeeServiceStub.delete.mockReturnValue(of(undefined));
 
-    component.onDelete(1);
+    component.onDelete('emp-uuid-1');
     fixture.detectChanges();
 
-    expect(employeeServiceStub.delete).toHaveBeenCalledWith(1);
+    expect(employeeServiceStub.delete).toHaveBeenCalledWith('emp-uuid-1');
     expect(component.employees().length).toBe(0);
   });
 });

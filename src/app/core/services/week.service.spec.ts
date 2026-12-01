@@ -24,7 +24,7 @@ describe('WeekService', () => {
 
   it('should fetch all weeks via GET', () => {
     const mockWeeks: Week[] = [
-      { id: 1, year: 2026, weekNumber: 49, startDate: '2026-11-30' },
+      { id: 'week-uuid-1', year: 2026, weekNumber: 49, startDate: '2026-11-30' },
     ];
 
     service.getAll().subscribe((weeks) => {
@@ -40,22 +40,22 @@ describe('WeekService', () => {
     const dto: CreateWeekDto = { year: 2026, weekNumber: 50, startDate: '2026-12-07' };
 
     service.create(dto).subscribe((created) => {
-      expect(created.id).toBe(2);
+      expect(created.id).toBe('week-uuid-2');
       expect(created.weekNumber).toBe(50);
     });
 
     const req = httpMock.expectOne(apiUrl);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(dto);
-    req.flush({ id: 2, ...dto });
+    req.flush({ id: 'week-uuid-2', ...dto });
   });
 
   it('should trigger automatic schedule generation via POST /weeks/:id/generate', () => {
-    service.generateSchedule(1).subscribe((res) => {
+    service.generateSchedule('week-uuid-1').subscribe((res) => {
       expect(res).toBeTruthy();
     });
 
-    const req = httpMock.expectOne(`${apiUrl}/1/generate`);
+    const req = httpMock.expectOne(`${apiUrl}/week-uuid-1/generate`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({});
     req.flush({ status: 'generated' });

@@ -21,11 +21,11 @@ export class EmployeeService {
     return this.http.post<Employee>(this.apiUrl, dto);
   }
 
-  update(id: number, dto: UpdateEmployeeDto): Observable<Employee> {
-    return this.http.patch<Employee>(`${this.apiUrl}/${id}`, dto);
+  update(id: string, dto: UpdateEmployeeDto): Observable<Employee> {
+    return this.http.put<Employee>(`${this.apiUrl}/${id}`, dto);
   }
 
-  delete(id: number): Observable<void> {
+  delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 }

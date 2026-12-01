@@ -18,8 +18,8 @@ export class WeekService {
   create(dto: CreateWeekDto): Observable<Week> {
     return this.http.post<Week>(this.apiUrl, dto);
   }
-
-  generateSchedule(weekId: number): Observable<unknown> {
-    return this.http.post<unknown>(`${this.apiUrl}/${weekId}/generate`, {});
-  }
+  
+  generateSchedule(weekId: string): Observable<unknown> {
+  return this.http.post<unknown>(`${this.apiUrl}/${weekId}/generate`, {});
+}
 }

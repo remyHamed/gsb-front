@@ -12,23 +12,54 @@
     <h2>Ajouter un employé</h2>
     <form [formGroup]="createForm" (ngSubmit)="onCreateSubmit()" class="create-form">
       <div class="field">
-        <label for="name">Nom complet</label>
-        <input id="name" type="text" formControlName="name" placeholder="Alice Martin" />
+        <label for="firstName">Prénom</label>
+        <input id="firstName" type="text" formControlName="firstName" placeholder="Alice" />
+      </div>
+
+      <div class="field">
+        <label for="lastName">Nom</label>
+        <input id="lastName" type="text" formControlName="lastName" placeholder="Martin" />
+      </div>
+
+      <div class="field">
+        <label for="dateAnciennete">Date d'ancienneté</label>
+        <input id="dateAnciennete" type="date" formControlName="dateAnciennete" />
       </div>
 
       <div class="field">
         <label for="weeklyHours">Heures / semaine</label>
-        <input id="weeklyHours" type="number" formControlName="weeklyHours" min="1" max="60" />
+        <input id="weeklyHours" type="number" formControlName="weeklyHours" min="0" max="60" />
       </div>
 
       <div class="field">
-        <label for="accountId">ID Compte utilisateur</label>
-        <input id="accountId" type="text" formControlName="accountId" placeholder="uuid-compte" />
+        <label for="accountId">ID Compte utilisateur (UUID)</label>
+        <input
+          id="accountId"
+          type="text"
+          formControlName="accountId"
+          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+        />
       </div>
 
       <div class="field">
         <label for="skillsInput">Compétences (séparées par virgule)</label>
         <input id="skillsInput" type="text" formControlName="skillsInput" placeholder="cuisine, service" />
+      </div>
+
+      <div class="field days-field">
+        <span>Jours disponibles</span>
+        <div class="days-group">
+          @for (day of weekDays; track day.value) {
+            <label class="day-chip">
+              <input
+                type="checkbox"
+                [checked]="selectedDays().includes(day.value)"
+                (change)="toggleDay(day.value)"
+              />
+              {{ day.label }}
+            </label>
+          }
+        </div>
       </div>
 
       <button type="submit" [disabled]="createForm.invalid || isSubmitting()">
@@ -46,7 +77,8 @@
       <table class="employees-table">
         <thead>
           <tr>
-            <th>Nom</th>
+            <th>Employé</th>
+            <th>Ancienneté</th>
             <th>Contrat</th>
             <th>Compétences</th>
             <th>Statut</th>
@@ -56,7 +88,8 @@
         <tbody>
           @for (emp of employees(); track emp.id) {
             <tr>
-              <td class="emp-name">{{ emp.name }}</td>
+              <td class="emp-name">{{ emp.firstName }} {{ emp.lastName }}</td>
+              <td>{{ emp.dateAnciennete }}</td>
               <td>{{ emp.weeklyHours }}h / sem</td>
               <td>
                 <div class="skills-list">

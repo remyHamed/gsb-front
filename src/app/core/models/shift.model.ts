@@ -1,15 +1,15 @@
 export interface Shift {
-  id: number;
-  weekId: number;
+  id: string;
+  weekId: string;
   date: string;
   startTime: string;
   endTime: string;
   skillsRequired: string[];
-  assignedEmployeeIds: number[];
+  assignedEmployeeIds: string[];
 }
 
 export interface CreateShiftDto {
-  weekId: number;
+  weekId: string;
   date: string;
   startTime: string;
   endTime: string;

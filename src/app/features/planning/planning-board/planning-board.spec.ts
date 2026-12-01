@@ -29,42 +29,46 @@ describe('PlanningBoard', () => {
   };
 
   const mockWeeks: Week[] = [
-    { id: 1, year: 2026, weekNumber: 49, startDate: '2026-11-30' },
-    { id: 2, year: 2026, weekNumber: 50, startDate: '2026-12-07' },
+    { id: 'week-uuid-1', year: 2026, weekNumber: 49, startDate: '2026-11-30' },
+    { id: 'week-uuid-2', year: 2026, weekNumber: 50, startDate: '2026-12-07' },
   ];
 
   const mockEmployees: Employee[] = [
     {
-      id: 1,
-      name: 'Alice Martin',
+      id: 'emp-uuid-1',
+      firstName: 'Alice',
+      lastName: 'Martin',
+      dateAnciennete: '2024-01-15',
       weeklyHours: 35,
       isActive: true,
       skills: ['service'],
       availableSlots: {},
-      excludedDates: [],
-      accountId: 'acc-1',
+      datesExclues: [],
+      accountId: 'acc-uuid-1',
     },
     {
-      id: 2,
-      name: 'Bob Dupont',
+      id: 'emp-uuid-2',
+      firstName: 'Bob',
+      lastName: 'Dupont',
+      dateAnciennete: '2024-06-01',
       weeklyHours: 35,
       isActive: true,
       skills: ['cuisine'],
       availableSlots: {},
-      excludedDates: [],
-      accountId: 'acc-2',
+      datesExclues: [],
+      accountId: 'acc-uuid-2',
     },
   ];
 
   const mockShifts: Shift[] = [
     {
-      id: 10,
-      weekId: 1,
+      id: 'shift-uuid-10',
+      weekId: 'week-uuid-1',
       date: '2026-12-01',
       startTime: '11:30',
       endTime: '15:00',
       skillsRequired: ['service'],
-      assignedEmployeeIds: [1],
+      assignedEmployeeIds: ['emp-uuid-1'],
     },
   ];
 
@@ -103,8 +107,8 @@ describe('PlanningBoard', () => {
   it('should load weeks, employees, and shifts for the first week on init', () => {
     expect(weekServiceStub.getAll).toHaveBeenCalledTimes(1);
     expect(employeeServiceStub.getAll).toHaveBeenCalledTimes(1);
-    expect(shiftServiceStub.getByWeek).toHaveBeenCalledWith(1);
-    expect(component.selectedWeekId()).toBe(1);
+    expect(shiftServiceStub.getByWeek).toHaveBeenCalledWith('week-uuid-1');
+    expect(component.selectedWeekId()).toBe('week-uuid-1');
 
     const shiftCards = fixture.nativeElement.querySelectorAll('[data-testid="shift-card"]');
     expect(shiftCards.length).toBe(1);
@@ -115,15 +119,15 @@ describe('PlanningBoard', () => {
   it('should reload shifts when selecting another week', () => {
     shiftServiceStub.getByWeek.mockReturnValue(of([]));
 
-    component.onSelectWeek(2);
+    component.onSelectWeek('week-uuid-2');
     fixture.detectChanges();
 
-    expect(component.selectedWeekId()).toBe(2);
-    expect(shiftServiceStub.getByWeek).toHaveBeenCalledWith(2);
+    expect(component.selectedWeekId()).toBe('week-uuid-2');
+    expect(shiftServiceStub.getByWeek).toHaveBeenCalledWith('week-uuid-2');
   });
 
   it('should create a week and select it', () => {
-    const newWeek: Week = { id: 3, year: 2026, weekNumber: 51, startDate: '2026-12-14' };
+    const newWeek: Week = { id: 'week-uuid-3', year: 2026, weekNumber: 51, startDate: '2026-12-14' };
     weekServiceStub.create.mockReturnValue(of(newWeek));
     shiftServiceStub.getByWeek.mockReturnValue(of([]));
 
@@ -141,21 +145,21 @@ describe('PlanningBoard', () => {
       startDate: '2026-12-14',
     });
     expect(component.weeks().length).toBe(3);
-    expect(component.selectedWeekId()).toBe(3);
+    expect(component.selectedWeekId()).toBe('week-uuid-3');
   });
 
   it('should trigger schedule generation and reload shifts for current week', () => {
     component.onGenerateSchedule();
     fixture.detectChanges();
 
-    expect(weekServiceStub.generateSchedule).toHaveBeenCalledWith(1);
+    expect(weekServiceStub.generateSchedule).toHaveBeenCalledWith('week-uuid-1');
     expect(shiftServiceStub.getByWeek).toHaveBeenCalledTimes(2);
   });
 
   it('should create a shift and add it to the current week list', () => {
     const newShift: Shift = {
-      id: 11,
-      weekId: 1,
+      id: 'shift-uuid-11',
+      weekId: 'week-uuid-1',
       date: '2026-12-02',
       startTime: '18:30',
       endTime: '23:00',
@@ -174,7 +178,7 @@ describe('PlanningBoard', () => {
     fixture.detectChanges();
 
     expect(shiftServiceStub.create).toHaveBeenCalledWith({
-      weekId: 1,
+      weekId: 'week-uuid-1',
       date: '2026-12-02',
       startTime: '18:30',
       endTime: '23:00',
@@ -186,14 +190,14 @@ describe('PlanningBoard', () => {
   it('should manually assign an employee to a shift and update the shift state', () => {
     const updatedShift: Shift = {
       ...mockShifts[0],
-      assignedEmployeeIds: [1, 2],
+      assignedEmployeeIds: ['emp-uuid-1', 'emp-uuid-2'],
     };
     shiftServiceStub.assignEmployee.mockReturnValue(of(updatedShift));
 
-    component.onAssignEmployee(10, 2);
+    component.onAssignEmployee('shift-uuid-10', 'emp-uuid-2');
     fixture.detectChanges();
 
-    expect(shiftServiceStub.assignEmployee).toHaveBeenCalledWith(10, 2);
-    expect(component.shifts()[0].assignedEmployeeIds).toEqual([1, 2]);
+    expect(shiftServiceStub.assignEmployee).toHaveBeenCalledWith('shift-uuid-10', 'emp-uuid-2');
+    expect(component.shifts()[0].assignedEmployeeIds).toEqual(['emp-uuid-1', 'emp-uuid-2']);
   });
 });

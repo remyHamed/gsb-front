@@ -9,7 +9,7 @@
       <select
         aria-label="Sélectionner une semaine"
         [value]="selectedWeekId() ?? ''"
-        (change)="onSelectWeek(+$any($event.target).value)"
+        (change)="onSelectWeek($any($event.target).value)"
       >
         @for (week of weeks(); track week.id) {
           <option [value]="week.id">
@@ -137,11 +137,11 @@
               <select
                 class="assign-select"
                 [attr.aria-label]="'Assigner un employé au créneau ' + shift.id"
-                (change)="onAssignEmployee(shift.id, +$any($event.target).value); $any($event.target).value = ''"
+                (change)="onAssignEmployee(shift.id, $any($event.target).value); $any($event.target).value = ''"
               >
                 <option value="">+ Assigner un employé</option>
                 @for (emp of getAvailableEmployeesForShift(shift); track emp.id) {
-                  <option [value]="emp.id">{{ emp.name }}</option>
+                  <option [value]="emp.id">{{ emp.firstName }} {{ emp.lastName }}</option>
                 }
               </select>
             }

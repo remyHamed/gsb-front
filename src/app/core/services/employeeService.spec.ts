@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { EmployeeService } from './employeeService';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { environment } from '../../../environments/environment';
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { EmployeeService } from './employeeService';
+import { environment } from '../../../environments/environment';
 import { CreateEmployeeDto, Employee, UpdateEmployeeDto } from '../models/employee.model';
 
 describe('EmployeeService', () => {
@@ -25,14 +25,16 @@ describe('EmployeeService', () => {
   it('should fetch all employees via GET', () => {
     const mockEmployees: Employee[] = [
       {
-        id: 1,
-        name: 'Alice',
+        id: 'emp-uuid-1',
+        firstName: 'Alice',
+        lastName: 'Martin',
+        dateAnciennete: '2024-01-15',
         weeklyHours: 35,
         isActive: true,
         skills: ['cuisine'],
         availableSlots: {},
-        excludedDates: [],
-        accountId: 'acc-1',
+        datesExclues: [],
+        accountId: 'acc-uuid-1',
       },
     ];
 
@@ -47,49 +49,64 @@ describe('EmployeeService', () => {
 
   it('should create an employee via POST', () => {
     const dto: CreateEmployeeDto = {
-      name: 'Bob',
+      firstName: 'Bob',
+      lastName: 'Dupont',
+      dateAnciennete: '2025-03-01',
       weeklyHours: 39,
-      accountId: 'acc-2',
+      accountId: 'acc-uuid-2',
       skills: ['service'],
     };
 
     service.create(dto).subscribe((created) => {
-      expect(created.id).toBe(2);
-      expect(created.name).toBe('Bob');
+      expect(created.id).toBe('emp-uuid-2');
+      expect(created.firstName).toBe('Bob');
     });
 
     const req = httpMock.expectOne(apiUrl);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(dto);
     req.flush({
-      id: 2,
+      id: 'emp-uuid-2',
       isActive: true,
-      skills: ['service'],
       availableSlots: {},
-      excludedDates: [],
+      datesExclues: [],
+      skills: ['service'],
       ...dto,
     });
   });
 
-  it('should update an employee via PATCH', () => {
-    const dto: UpdateEmployeeDto = { weeklyHours: 24 };
+  it('should update an employee via PUT', () => {
+    const dto: UpdateEmployeeDto = {
+      firstName: 'Alice',
+      lastName: 'Martin',
+      dateAnciennete: '2024-01-15',
+      weeklyHours: 24,
+      accountId: 'acc-uuid-1',
+    };
 
-    service.update(1, dto).subscribe((updated) => {
+    service.update('emp-uuid-1', dto).subscribe((updated) => {
       expect(updated.weeklyHours).toBe(24);
     });
 
-    const req = httpMock.expectOne(`${apiUrl}/1`);
-    expect(req.request.method).toBe('PATCH');
+    const req = httpMock.expectOne(`${apiUrl}/emp-uuid-1`);
+    expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual(dto);
-    req.flush({ id: 1, name: 'Alice', weeklyHours: 24 });
+    req.flush({
+      id: 'emp-uuid-1',
+      isActive: true,
+      skills: [],
+      availableSlots: {},
+      datesExclues: [],
+      ...dto,
+    });
   });
 
   it('should delete an employee via DELETE', () => {
-    service.delete(1).subscribe((res) => {
+    service.delete('emp-uuid-1').subscribe((res) => {
       expect(res).toBeNull();
     });
 
-    const req = httpMock.expectOne(`${apiUrl}/1`);
+    const req = httpMock.expectOne(`${apiUrl}/emp-uuid-1`);
     expect(req.request.method).toBe('DELETE');
     req.flush(null);
   });

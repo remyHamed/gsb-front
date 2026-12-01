@@ -6,29 +6,27 @@ export interface TimeSlot {
 }
 
 export interface Employee {
-  id: number;
-  name: string;
+  id: string;
+  firstName: string;
+  lastName: string;
+  dateAnciennete: string;
   weeklyHours: number;
   isActive: boolean;
   skills: string[];
   availableSlots: Partial<Record<DayOfWeek, TimeSlot[]>>;
-  excludedDates: string[];
+  datesExclues: string[];
   accountId: string;
 }
 
 export interface CreateEmployeeDto {
-  name: string;
-  weeklyHours: number;
   accountId: string;
+  firstName: string;
+  lastName: string;
+  dateAnciennete: string;
+  weeklyHours: number;
+  joursDisponibles?: number[];
+  datesExclues?: string[];
   skills?: string[];
-  availableSlots?: Partial<Record<DayOfWeek, TimeSlot[]>>;
-  excludedDates?: string[];
 }
 
-export interface UpdateEmployeeDto {
-  name?: string;
-  weeklyHours?: number;
-  skills?: string[];
-  availableSlots?: Partial<Record<DayOfWeek, TimeSlot[]>>;
-  excludedDates?: string[];
-}
+export type UpdateEmployeeDto = CreateEmployeeDto;

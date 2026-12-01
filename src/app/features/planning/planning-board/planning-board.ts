@@ -22,7 +22,7 @@ export class PlanningBoard implements OnInit {
   private readonly employeeService = inject(EmployeeService);
 
   readonly weeks = signal<Week[]>([]);
-  readonly selectedWeekId = signal<number | null>(null);
+  readonly selectedWeekId = signal<string | null>(null);
   readonly shifts = signal<Shift[]>([]);
   readonly employees = signal<Employee[]>([]);
 
@@ -32,9 +32,9 @@ export class PlanningBoard implements OnInit {
   readonly errorMessage = signal<string | null>(null);
 
   readonly employeeNameMap = computed(() => {
-    const map = new Map<number, string>();
+    const map = new Map<string, string>();
     for (const emp of this.employees()) {
-      map.set(emp.id, emp.name);
+      map.set(emp.id, `${emp.firstName} ${emp.lastName}`.trim());
     }
     return map;
   });
@@ -44,7 +44,7 @@ export class PlanningBoard implements OnInit {
   );
 
   readonly weekForm = this.fb.nonNullable.group({
-    year: [new Date().getFullYear(), [Validators.required, Validators.min(2024)]],
+    year: [new Date().getFullYear(), [Validators.required, Validators.min(2000), Validators.max(2100)]],
     weekNumber: [1, [Validators.required, Validators.min(1), Validators.max(53)]],
     startDate: ['', [Validators.required]],
   });
@@ -108,7 +108,10 @@ export class PlanningBoard implements OnInit {
     });
   }
 
-  onSelectWeek(weekId: number): void {
+  onSelectWeek(weekId: string): void {
+    if (!weekId) {
+      return;
+    }
     this.selectedWeekId.set(weekId);
     this.isLoading.set(true);
     this.errorMessage.set(null);
@@ -172,7 +175,7 @@ export class PlanningBoard implements OnInit {
       });
   }
 
-  onAssignEmployee(shiftId: number, employeeId: number): void {
+  onAssignEmployee(shiftId: string, employeeId: string): void {
     if (!employeeId) {
       return;
     }
@@ -188,7 +191,7 @@ export class PlanningBoard implements OnInit {
     });
   }
 
-  onDeleteShift(shiftId: number): void {
+  onDeleteShift(shiftId: string): void {
     this.shiftService.delete(shiftId).subscribe({
       next: () => {
         this.shifts.update((list) => list.filter((s) => s.id !== shiftId));
@@ -203,7 +206,7 @@ export class PlanningBoard implements OnInit {
     );
   }
 
-  getEmployeeName(employeeId: number): string {
+  getEmployeeName(employeeId: string): string {
     return this.employeeNameMap().get(employeeId) ?? `Employé #${employeeId}`;
   }
 }
