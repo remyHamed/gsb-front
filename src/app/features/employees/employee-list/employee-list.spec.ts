@@ -26,7 +26,7 @@ describe('EmployeeList', () => {
       dateAnciennete: '2024-01-15',
       weeklyHours: 35,
       isActive: true,
-      skills: ['cuisine', 'plonge'],
+      skills: ['service', 'etage_master'],
       availableSlots: {},
       datesExclues: [],
       accountId: 'acc-uuid-1',
@@ -62,7 +62,7 @@ describe('EmployeeList', () => {
     expect(rows.length).toBe(1);
     expect(rows[0].textContent).toContain('Alice Martin');
     expect(rows[0].textContent).toContain('35h');
-    expect(rows[0].textContent).toContain('cuisine');
+    expect(rows[0].textContent).toContain('service');
   });
 
   it('should register account then create a new employee and append it to the list', () => {

@@ -55,7 +55,7 @@ describe('WeekService', () => {
       expect(res).toBeTruthy();
     });
 
-    const req = httpMock.expectOne(`${apiUrl}/week-uuid-1/generate-schedule`);
+    const req = httpMock.expectOne(`${apiUrl}/week-uuid-1/generate-schedule`);  
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({});
     req.flush({ status: 'generated' });
