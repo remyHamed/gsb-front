@@ -22,6 +22,16 @@
       </div>
 
       <div class="field">
+        <label for="email">Email du compte</label>
+        <input id="email" type="email" formControlName="email" placeholder="alice.martin@gsb.fr" />
+      </div>
+
+      <div class="field">
+        <label for="password">Mot de passe provisoire (8 car. min.)</label>
+        <input id="password" type="password" formControlName="password" placeholder="••••••••" />
+      </div>
+
+      <div class="field">
         <label for="dateAnciennete">Date d'ancienneté</label>
         <input id="dateAnciennete" type="date" formControlName="dateAnciennete" />
       </div>
@@ -31,26 +41,27 @@
         <input id="weeklyHours" type="number" formControlName="weeklyHours" min="0" max="60" />
       </div>
 
-      <div class="field">
-        <label for="accountId">ID Compte utilisateur (UUID)</label>
-        <input
-          id="accountId"
-          type="text"
-          formControlName="accountId"
-          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-        />
+      <div class="field chips-field">
+        <span class="field-label">Compétences</span>
+        <div class="chips-group">
+          @for (skill of availableSkills; track skill.value) {
+            <label class="chip" [class.selected]="selectedSkills().includes(skill.value)">
+              <input
+                type="checkbox"
+                [checked]="selectedSkills().includes(skill.value)"
+                (change)="toggleSkill(skill.value)"
+              />
+              {{ skill.label }}
+            </label>
+          }
+        </div>
       </div>
 
-      <div class="field">
-        <label for="skillsInput">Compétences (séparées par virgule)</label>
-        <input id="skillsInput" type="text" formControlName="skillsInput" placeholder="cuisine, service" />
-      </div>
-
-      <div class="field days-field">
-        <span>Jours disponibles</span>
-        <div class="days-group">
+      <div class="field chips-field">
+        <span class="field-label">Jours disponibles</span>
+        <div class="chips-group">
           @for (day of weekDays; track day.value) {
-            <label class="day-chip">
+            <label class="chip" [class.selected]="selectedDays().includes(day.value)">
               <input
                 type="checkbox"
                 [checked]="selectedDays().includes(day.value)"

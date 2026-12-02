@@ -2,12 +2,16 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { EmployeeList } from './employee-list';
+import { Auth } from '../../../core/auth/auth';
 import { Employee } from '../../../core/models/employee.model';
 import { EmployeeService } from '../../../core/services/employeeService';
 
 describe('EmployeeList', () => {
   let fixture: ComponentFixture<EmployeeList>;
   let component: EmployeeList;
+  let authStub: {
+    register: ReturnType<typeof vi.fn>;
+  };
   let employeeServiceStub: {
     getAll: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
@@ -30,6 +34,9 @@ describe('EmployeeList', () => {
   ];
 
   beforeEach(async () => {
+    authStub = {
+      register: vi.fn(),
+    };
     employeeServiceStub = {
       getAll: vi.fn().mockReturnValue(of(mockEmployees)),
       create: vi.fn(),
@@ -38,7 +45,10 @@ describe('EmployeeList', () => {
 
     await TestBed.configureTestingModule({
       imports: [EmployeeList],
-      providers: [{ provide: EmployeeService, useValue: employeeServiceStub }],
+      providers: [
+        { provide: Auth, useValue: authStub },
+        { provide: EmployeeService, useValue: employeeServiceStub },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(EmployeeList);
@@ -55,7 +65,12 @@ describe('EmployeeList', () => {
     expect(rows[0].textContent).toContain('cuisine');
   });
 
-  it('should create a new employee and append it to the list', () => {
+  it('should register account then create a new employee and append it to the list', () => {
+    const generatedAccountId = '22222222-2222-2222-2222-222222222222';
+    authStub.register.mockReturnValue(
+      of({ id: generatedAccountId, email: 'bob.dupont@gsb.fr', roles: ['ROLE_EMPLOYEE'] })
+    );
+
     const createdEmployee: Employee = {
       id: 'emp-uuid-2',
       firstName: 'Bob',
@@ -66,28 +81,34 @@ describe('EmployeeList', () => {
       skills: ['service', 'bar'],
       availableSlots: {},
       datesExclues: [],
-      accountId: '22222222-2222-2222-2222-222222222222',
+      accountId: generatedAccountId,
     };
     employeeServiceStub.create.mockReturnValue(of(createdEmployee));
 
     component.createForm.setValue({
       firstName: 'Bob',
       lastName: 'Dupont',
+      email: 'bob.dupont@gsb.fr',
+      password: 'Password123!',
       dateAnciennete: '2025-03-01',
       weeklyHours: 39,
-      accountId: '22222222-2222-2222-2222-222222222222',
-      skillsInput: 'service, bar',
     });
     component.selectedDays.set([1, 2, 3, 4, 5]);
+    component.toggleSkill('service');
+    component.toggleSkill('bar');
     component.onCreateSubmit();
     fixture.detectChanges();
 
+    expect(authStub.register).toHaveBeenCalledWith({
+      email: 'bob.dupont@gsb.fr',
+      password: 'Password123!',
+    });
     expect(employeeServiceStub.create).toHaveBeenCalledWith({
       firstName: 'Bob',
       lastName: 'Dupont',
       dateAnciennete: '2025-03-01',
       weeklyHours: 39,
-      accountId: '22222222-2222-2222-2222-222222222222',
+      accountId: generatedAccountId,
       joursDisponibles: [1, 2, 3, 4, 5],
       datesExclues: [],
       skills: ['service', 'bar'],
