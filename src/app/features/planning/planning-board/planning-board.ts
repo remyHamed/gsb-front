@@ -8,6 +8,7 @@ import { Week } from '../../../core/models/week.model';
 import { EmployeeService } from '../../../core/services/employeeService';
 import { ShiftService } from '../../../core/services/shift.service';
 import { WeekService } from '../../../core/services/week.service';
+import { buildUpcomingMondays, getIsoWeekInfo } from '../../../core/utils/iso-week.util';
 
 @Component({
   selector: 'app-planning-board',
@@ -48,8 +49,6 @@ export class PlanningBoard implements OnInit {
   );
 
   readonly weekForm = this.fb.nonNullable.group({
-    year: [new Date().getFullYear(), [Validators.required, Validators.min(2000), Validators.max(2100)]],
-    weekNumber: [1, [Validators.required, Validators.min(1), Validators.max(53)]],
     startDate: ['', [Validators.required]],
   });
 
@@ -57,6 +56,11 @@ export class PlanningBoard implements OnInit {
     date: ['', [Validators.required]],
     startTime: ['11:30', [Validators.required]],
     endTime: ['15:00', [Validators.required]],
+  });
+
+  readonly mondayOptions = computed(() => {
+    const existingDates = new Set(this.weeks().map((w) => w.startDate));
+    return buildUpcomingMondays().filter((opt) => !existingDates.has(opt.startDate));
   });
 
   ngOnInit(): void {
@@ -100,22 +104,24 @@ export class PlanningBoard implements OnInit {
   }
 
   onCreateWeek(): void {
-    if (this.weekForm.invalid) {
-      return;
+      if (this.weekForm.invalid) {
+        return;
+      }
+
+      const { startDate } = this.weekForm.getRawValue();
+      const { year, weekNumber } = getIsoWeekInfo(startDate);
+      this.errorMessage.set(null);
+
+      this.weekService.create({ year, weekNumber, startDate }).subscribe({
+        next: (created) => {
+          this.weeks.update((list) => [...list, created]);
+          this.weekForm.reset({ startDate: '' });
+          this.isWeekFormOpen.set(false);
+          this.onSelectWeek(created.id);
+        },
+        error: () => this.errorMessage.set('Impossible de créer la semaine.'),
+      });
     }
-
-    const dto = this.weekForm.getRawValue();
-    this.errorMessage.set(null);
-
-    this.weekService.create(dto).subscribe({
-      next: (created) => {
-        this.weeks.update((list) => [...list, created]);
-        this.isWeekFormOpen.set(false);
-        this.onSelectWeek(created.id);
-      },
-      error: () => this.errorMessage.set('Impossible de créer la semaine.'),
-    });
-  }
 
   onSelectWeek(weekId: string): void {
     if (!weekId) {

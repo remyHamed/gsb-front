@@ -126,14 +126,12 @@ describe('PlanningBoard', () => {
     expect(shiftServiceStub.getByWeek).toHaveBeenCalledWith('week-uuid-2');
   });
 
-  it('should create a week and select it', () => {
+  it('should create a week from a selected Monday and compute ISO year/weekNumber', () => {
     const newWeek: Week = { id: 'week-uuid-3', year: 2026, weekNumber: 51, startDate: '2026-12-14' };
     weekServiceStub.create.mockReturnValue(of(newWeek));
     shiftServiceStub.getByWeek.mockReturnValue(of([]));
 
     component.weekForm.setValue({
-      year: 2026,
-      weekNumber: 51,
       startDate: '2026-12-14',
     });
     component.onCreateWeek();

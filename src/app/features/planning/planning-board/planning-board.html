@@ -42,18 +42,13 @@
       <h2>Créer une semaine</h2>
       <form [formGroup]="weekForm" (ngSubmit)="onCreateWeek()" class="shift-form">
         <div class="field">
-          <label for="weekYear">Année</label>
-          <input id="weekYear" type="number" formControlName="year" />
-        </div>
-
-        <div class="field">
-          <label for="weekNumber">Numéro de semaine</label>
-          <input id="weekNumber" type="number" min="1" max="53" formControlName="weekNumber" />
-        </div>
-
-        <div class="field">
-          <label for="weekStartDate">Date de début (lundi)</label>
-          <input id="weekStartDate" type="date" formControlName="startDate" />
+          <label for="weekStartDate">Semaine (lundi de début)</label>
+          <select id="weekStartDate" formControlName="startDate">
+            <option value="">-- Choisir un lundi --</option>
+            @for (monday of mondayOptions(); track monday.startDate) {
+              <option [value]="monday.startDate">{{ monday.label }}</option>
+            }
+          </select>
         </div>
 
         <button type="submit" class="btn-primary" [disabled]="weekForm.invalid">
