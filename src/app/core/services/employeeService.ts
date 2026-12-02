@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Service } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -8,10 +8,12 @@ import {
   UpdateEmployeeDto,
 } from '../models/employee.model';
 
-@Service()
+@Injectable({
+  providedIn: 'root',
+})
 export class EmployeeService {
-    private readonly http = inject(HttpClient);
-    private readonly apiUrl = `${environment.apiUrl}/employees`;
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiUrl}/api/employees`;
 
   getAll(): Observable<Employee[]> {
     return this.http.get<Employee[]>(this.apiUrl);

@@ -9,7 +9,7 @@ import { CreateWeekDto, Week } from '../models/week.model';
 })
 export class WeekService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${environment.apiUrl}/weeks`;
+  private readonly apiUrl = `${environment.apiUrl}/api/weeks`;
 
   getAll(): Observable<Week[]> {
     return this.http.get<Week[]>(this.apiUrl);
@@ -18,8 +18,8 @@ export class WeekService {
   create(dto: CreateWeekDto): Observable<Week> {
     return this.http.post<Week>(this.apiUrl, dto);
   }
-  
+
   generateSchedule(weekId: string): Observable<unknown> {
-  return this.http.post<unknown>(`${this.apiUrl}/${weekId}/generate`, {});
-}
+    return this.http.post<unknown>(`${this.apiUrl}/${weekId}/generate-schedule`, {});
+  }
 }

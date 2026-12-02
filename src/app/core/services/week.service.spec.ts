@@ -8,7 +8,7 @@ import { CreateWeekDto, Week } from '../models/week.model';
 describe('WeekService', () => {
   let service: WeekService;
   let httpMock: HttpTestingController;
-  const apiUrl = `${environment.apiUrl}/weeks`;
+  const apiUrl = `${environment.apiUrl}/api/weeks`;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -55,7 +55,7 @@ describe('WeekService', () => {
       expect(res).toBeTruthy();
     });
 
-    const req = httpMock.expectOne(`${apiUrl}/week-uuid-1/generate`);
+    const req = httpMock.expectOne(`${apiUrl}/week-uuid-1/generate-schedule`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({});
     req.flush({ status: 'generated' });

@@ -9,11 +9,14 @@ import { CreateShiftDto, Shift } from '../models/shift.model';
 })
 export class ShiftService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = environment.apiUrl;
+  private readonly apiUrl = `${environment.apiUrl}/api`;
 
   getByWeek(weekId: string): Observable<Shift[]> {
-    return this.http.get<Shift[]>(`${this.apiUrl}/weeks/${weekId}/shifts`);
+    return this.http.get<Shift[]>(`${this.apiUrl}/shifts`, {
+      params: { weekId },
+    });
   }
+
   create(dto: CreateShiftDto): Observable<Shift> {
     return this.http.post<Shift>(`${this.apiUrl}/shifts`, dto);
   }

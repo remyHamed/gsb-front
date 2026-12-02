@@ -8,7 +8,7 @@ import { CreateShiftDto, Shift } from '../models/shift.model';
 describe('ShiftService', () => {
   let service: ShiftService;
   let httpMock: HttpTestingController;
-  const apiUrl = environment.apiUrl;
+  const apiUrl = `${environment.apiUrl}/api`;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -39,7 +39,7 @@ describe('ShiftService', () => {
       expect(shifts).toEqual(mockShifts);
     });
 
-    const req = httpMock.expectOne(`${apiUrl}/weeks/week-uuid-1/shifts`);
+    const req = httpMock.expectOne(`${apiUrl}/shifts?weekId=week-uuid-1`);
     expect(req.request.method).toBe('GET');
     req.flush(mockShifts);
   });

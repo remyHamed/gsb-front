@@ -8,7 +8,7 @@ import { CreateEmployeeDto, Employee, UpdateEmployeeDto } from '../models/employ
 describe('EmployeeService', () => {
   let service: EmployeeService;
   let httpMock: HttpTestingController;
-  const apiUrl = `${environment.apiUrl}/employees`;
+  const apiUrl = `${environment.apiUrl}/api/employees`;
 
   beforeEach(() => {
     TestBed.configureTestingModule({

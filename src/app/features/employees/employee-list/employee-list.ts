@@ -74,8 +74,7 @@ export class EmployeeList implements OnInit {
     this.isSubmitting.set(true);
     this.errorMessage.set(null);
 
-    const { firstName, lastName, email, password, dateAnciennete, weeklyHours } =
-      this.createForm.getRawValue();
+    const { firstName, lastName, email, password, dateAnciennete, weeklyHours } = this.createForm.getRawValue();
 
     this.auth
       .register({ email, password })
