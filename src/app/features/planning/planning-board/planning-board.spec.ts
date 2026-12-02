@@ -2,12 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { PlanningBoard } from './planning-board';
-import { WeekService } from '../../../core/services/week.service';
-import { ShiftService } from '../../../core/services/shift.service';
-import { Week } from '../../../core/models/week.model';
-import { Shift } from '../../../core/models/shift.model';
 import { Employee } from '../../../core/models/employee.model';
+import { Shift } from '../../../core/models/shift.model';
+import { Week } from '../../../core/models/week.model';
 import { EmployeeService } from '../../../core/services/employeeService';
+import { ShiftService } from '../../../core/services/shift.service';
+import { WeekService } from '../../../core/services/week.service';
 
 describe('PlanningBoard', () => {
   let fixture: ComponentFixture<PlanningBoard>;
@@ -53,7 +53,7 @@ describe('PlanningBoard', () => {
       dateAnciennete: '2024-06-01',
       weeklyHours: 35,
       isActive: true,
-      skills: ['cuisine'],
+      skills: ['bar'],
       availableSlots: {},
       datesExclues: [],
       accountId: 'acc-uuid-2',
@@ -156,14 +156,14 @@ describe('PlanningBoard', () => {
     expect(shiftServiceStub.getByWeek).toHaveBeenCalledTimes(2);
   });
 
-  it('should create a shift and add it to the current week list', () => {
+  it('should create a shift with selected skills and add it to the current week list', () => {
     const newShift: Shift = {
       id: 'shift-uuid-11',
       weekId: 'week-uuid-1',
       date: '2026-12-02',
       startTime: '18:30',
       endTime: '23:00',
-      skillsRequired: ['cuisine'],
+      skillsRequired: ['bar', 'etage_master'],
       assignedEmployeeIds: [],
     };
     shiftServiceStub.create.mockReturnValue(of(newShift));
@@ -172,8 +172,9 @@ describe('PlanningBoard', () => {
       date: '2026-12-02',
       startTime: '18:30',
       endTime: '23:00',
-      skillsInput: 'cuisine',
     });
+    component.toggleSkill('bar');
+    component.toggleSkill('etage_master');
     component.onCreateShift();
     fixture.detectChanges();
 
@@ -182,8 +183,9 @@ describe('PlanningBoard', () => {
       date: '2026-12-02',
       startTime: '18:30',
       endTime: '23:00',
-      skillsRequired: ['cuisine'],
+      skillsRequired: ['bar', 'etage_master'],
     });
+    expect(component.selectedSkills()).toEqual([]);
     expect(component.shifts().length).toBe(2);
   });
 

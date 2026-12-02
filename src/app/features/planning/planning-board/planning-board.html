@@ -82,9 +82,20 @@
           <input id="endTime" type="time" formControlName="endTime" />
         </div>
 
-        <div class="field">
-          <label for="skillsInput">Compétences requises</label>
-          <input id="skillsInput" type="text" formControlName="skillsInput" placeholder="service, cuisine" />
+        <div class="field chips-field">
+          <span class="field-label">Compétences requises</span>
+          <div class="chips-group">
+            @for (skill of availableSkills; track skill.value) {
+              <label class="chip" [class.selected]="selectedSkills().includes(skill.value)">
+                <input
+                  type="checkbox"
+                  [checked]="selectedSkills().includes(skill.value)"
+                  (change)="toggleSkill(skill.value)"
+                />
+                {{ skill.label }}
+              </label>
+            }
+          </div>
         </div>
 
         <button type="submit" class="btn-secondary" [disabled]="shiftForm.invalid">

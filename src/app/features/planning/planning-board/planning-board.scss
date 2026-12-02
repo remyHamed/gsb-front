@@ -4,3 +4,44 @@
   font-size: 0.8rem;
   padding: 0.45rem 0.6rem;
 }
+
+.field-label {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.chips-field {
+  grid-column: 1 / -1;
+}
+
+.chips-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.chip input[type='checkbox'] {
+  display: none;
+}
+
+.chip.selected {
+  background-color: rgba(0, 150, 214, 0.2);
+  border-color: #0096d6;
+  color: #38bdf8;
+  font-weight: 600;
+}

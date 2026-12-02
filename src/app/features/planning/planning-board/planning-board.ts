@@ -3,10 +3,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
 import { Employee } from '../../../core/models/employee.model';
 import { Shift } from '../../../core/models/shift.model';
+import { AVAILABLE_SKILLS, Skill } from '../../../core/models/skill.model';
 import { Week } from '../../../core/models/week.model';
+import { EmployeeService } from '../../../core/services/employeeService';
 import { ShiftService } from '../../../core/services/shift.service';
 import { WeekService } from '../../../core/services/week.service';
-import { EmployeeService } from '../../../core/services/employeeService';
 
 @Component({
   selector: 'app-planning-board',
@@ -21,10 +22,13 @@ export class PlanningBoard implements OnInit {
   private readonly shiftService = inject(ShiftService);
   private readonly employeeService = inject(EmployeeService);
 
+  readonly availableSkills = AVAILABLE_SKILLS;
+
   readonly weeks = signal<Week[]>([]);
   readonly selectedWeekId = signal<string | null>(null);
   readonly shifts = signal<Shift[]>([]);
   readonly employees = signal<Employee[]>([]);
+  readonly selectedSkills = signal<Skill[]>([]);
 
   readonly isLoading = signal(false);
   readonly isGenerating = signal(false);
@@ -53,7 +57,6 @@ export class PlanningBoard implements OnInit {
     date: ['', [Validators.required]],
     startTime: ['11:30', [Validators.required]],
     endTime: ['15:00', [Validators.required]],
-    skillsInput: [''],
   });
 
   ngOnInit(): void {
@@ -88,6 +91,12 @@ export class PlanningBoard implements OnInit {
 
   toggleWeekForm(): void {
     this.isWeekFormOpen.update((open) => !open);
+  }
+
+  toggleSkill(skill: Skill): void {
+    this.selectedSkills.update((skills) =>
+      skills.includes(skill) ? skills.filter((s) => s !== skill) : [...skills, skill]
+    );
   }
 
   onCreateWeek(): void {
@@ -158,18 +167,21 @@ export class PlanningBoard implements OnInit {
       return;
     }
 
-    const { date, startTime, endTime, skillsInput } = this.shiftForm.getRawValue();
-    const skillsRequired = skillsInput
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
+    const { date, startTime, endTime } = this.shiftForm.getRawValue();
 
     this.shiftService
-      .create({ weekId, date, startTime, endTime, skillsRequired })
+      .create({
+        weekId,
+        date,
+        startTime,
+        endTime,
+        skillsRequired: this.selectedSkills(),
+      })
       .subscribe({
         next: (created) => {
           this.shifts.update((list) => [...list, created]);
-          this.shiftForm.reset({ date: '', startTime: '11:30', endTime: '15:00', skillsInput: '' });
+          this.shiftForm.reset({ date: '', startTime: '11:30', endTime: '15:00' });
+          this.selectedSkills.set([]);
         },
         error: () => this.errorMessage.set('Impossible de créer le créneau.'),
       });
