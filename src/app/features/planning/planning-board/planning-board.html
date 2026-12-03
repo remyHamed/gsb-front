@@ -26,9 +26,18 @@
         type="button"
         class="btn-primary"
         [disabled]="!selectedWeekId() || isGenerating()"
+        (click)="onGenerateFullWeek()"
+      >
+        {{ isGenerating() ? 'Génération...' : 'Générer semaine type + équipe' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="!selectedWeekId() || isGenerating() || shifts().length === 0"
         (click)="onGenerateSchedule()"
       >
-        {{ isGenerating() ? 'Génération...' : 'Générer le planning' }}
+        Assigner l'équipe
       </button>
     </div>
   </header>
@@ -60,11 +69,16 @@
 
   @if (selectedWeekId()) {
     <div class="card">
-      <h2>Ajouter un créneau</h2>
+      <h2>Ajouter un créneau (Semaine {{ selectedWeek()?.weekNumber }})</h2>
       <form [formGroup]="shiftForm" (ngSubmit)="onCreateShift()" class="shift-form">
         <div class="field">
-          <label for="date">Date</label>
-          <input id="date" type="date" formControlName="date" />
+          <label for="date">Jour de la semaine</label>
+          <select id="date" formControlName="date">
+            <option value="">-- Choisir un jour --</option>
+            @for (day of weekDays(); track day.date) {
+              <option [value]="day.date">{{ day.label }}</option>
+            }
+          </select>
         </div>
 
         <div class="field">
@@ -104,7 +118,7 @@
     <p class="empty-state">Chargement du planning...</p>
   } @else if (shifts().length === 0) {
     <div class="card empty-state">
-      Aucun créneau programmé pour cette semaine.
+      Aucun créneau programmé pour cette semaine. Cliquez sur « Générer semaine type + équipe » ou ajoutez un créneau ci-dessus.
     </div>
   } @else {
     <div class="shifts-grid">

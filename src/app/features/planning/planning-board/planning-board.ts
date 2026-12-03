@@ -1,14 +1,14 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize, switchMap } from 'rxjs';
+import { finalize, forkJoin, switchMap } from 'rxjs';
 import { Employee } from '../../../core/models/employee.model';
 import { Shift } from '../../../core/models/shift.model';
 import { AVAILABLE_SKILLS, Skill } from '../../../core/models/skill.model';
 import { Week } from '../../../core/models/week.model';
 import { EmployeeService } from '../../../core/services/employeeService';
 import { ShiftService } from '../../../core/services/shift.service';
+import { WeekCalendarService } from '../../../core/services/week-calendar.service';
 import { WeekService } from '../../../core/services/week.service';
-import { buildUpcomingMondays, getIsoWeekInfo } from '../../../core/utils/iso-week.util';
 
 @Component({
   selector: 'app-planning-board',
@@ -22,6 +22,7 @@ export class PlanningBoard implements OnInit {
   private readonly weekService = inject(WeekService);
   private readonly shiftService = inject(ShiftService);
   private readonly employeeService = inject(EmployeeService);
+  private readonly calendarService = inject(WeekCalendarService);
 
   readonly availableSkills = AVAILABLE_SKILLS;
 
@@ -35,6 +36,22 @@ export class PlanningBoard implements OnInit {
   readonly isGenerating = signal(false);
   readonly isWeekFormOpen = signal(false);
   readonly errorMessage = signal<string | null>(null);
+
+  readonly selectedWeek = computed(
+    () => this.weeks().find((w) => w.id === this.selectedWeekId()) ?? null
+  );
+
+  readonly weekDays = computed(() => {
+    const week = this.selectedWeek();
+    return week ? this.calendarService.buildWeekDays(week.startDate) : [];
+  });
+
+  readonly mondayOptions = computed(() => {
+    const existingDates = new Set(this.weeks().map((w) => w.startDate));
+    return this.calendarService
+      .buildUpcomingMondays()
+      .filter((opt) => !existingDates.has(opt.startDate));
+  });
 
   readonly employeeNameMap = computed(() => {
     const map = new Map<string, string>();
@@ -56,11 +73,6 @@ export class PlanningBoard implements OnInit {
     date: ['', [Validators.required]],
     startTime: ['11:30', [Validators.required]],
     endTime: ['15:00', [Validators.required]],
-  });
-
-  readonly mondayOptions = computed(() => {
-    const existingDates = new Set(this.weeks().map((w) => w.startDate));
-    return buildUpcomingMondays().filter((opt) => !existingDates.has(opt.startDate));
   });
 
   ngOnInit(): void {
@@ -104,30 +116,31 @@ export class PlanningBoard implements OnInit {
   }
 
   onCreateWeek(): void {
-      if (this.weekForm.invalid) {
-        return;
-      }
-
-      const { startDate } = this.weekForm.getRawValue();
-      const { year, weekNumber } = getIsoWeekInfo(startDate);
-      this.errorMessage.set(null);
-
-      this.weekService.create({ year, weekNumber, startDate }).subscribe({
-        next: (created) => {
-          this.weeks.update((list) => [...list, created]);
-          this.weekForm.reset({ startDate: '' });
-          this.isWeekFormOpen.set(false);
-          this.onSelectWeek(created.id);
-        },
-        error: () => this.errorMessage.set('Impossible de créer la semaine.'),
-      });
+    if (this.weekForm.invalid) {
+      return;
     }
+
+    const { startDate } = this.weekForm.getRawValue();
+    const { year, weekNumber } = this.calendarService.getIsoWeekInfo(startDate);
+    this.errorMessage.set(null);
+
+    this.weekService.create({ year, weekNumber, startDate }).subscribe({
+      next: (created) => {
+        this.weeks.update((list) => [...list, created]);
+        this.weekForm.reset({ startDate: '' });
+        this.isWeekFormOpen.set(false);
+        this.onSelectWeek(created.id);
+      },
+      error: () => this.errorMessage.set('Impossible de créer la semaine.'),
+    });
+  }
 
   onSelectWeek(weekId: string): void {
     if (!weekId) {
       return;
     }
     this.selectedWeekId.set(weekId);
+    this.shiftForm.patchValue({ date: '' });
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
@@ -144,6 +157,31 @@ export class PlanningBoard implements OnInit {
       });
   }
 
+  onGenerateFullWeek(): void {
+    const week = this.selectedWeek();
+    if (!week || this.isGenerating()) {
+      return;
+    }
+
+    const shiftDtos = this.calendarService.buildStandardWeekShifts(week.id, week.startDate);
+    this.isGenerating.set(true);
+    this.errorMessage.set(null);
+
+    forkJoin(shiftDtos.map((dto) => this.shiftService.create(dto)))
+      .pipe(
+        switchMap(() => this.weekService.generateSchedule(week.id, 1)),
+        switchMap(() => this.shiftService.getByWeek(week.id)),
+        finalize(() => {
+          this.isGenerating.set(false);
+        })
+      )
+      .subscribe({
+        next: (updatedShifts) => this.shifts.set(updatedShifts),
+        error: () =>
+          this.errorMessage.set('Erreur lors de la génération automatique de la semaine type.'),
+      });
+  }
+
   onGenerateSchedule(): void {
     const weekId = this.selectedWeekId();
     if (!weekId || this.isGenerating()) {
@@ -154,7 +192,7 @@ export class PlanningBoard implements OnInit {
     this.errorMessage.set(null);
 
     this.weekService
-      .generateSchedule(weekId)
+      .generateSchedule(weekId, 1)
       .pipe(
         switchMap(() => this.shiftService.getByWeek(weekId)),
         finalize(() => {

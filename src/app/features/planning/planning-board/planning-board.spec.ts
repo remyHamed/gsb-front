@@ -109,6 +109,9 @@ describe('PlanningBoard', () => {
     expect(employeeServiceStub.getAll).toHaveBeenCalledTimes(1);
     expect(shiftServiceStub.getByWeek).toHaveBeenCalledWith('week-uuid-1');
     expect(component.selectedWeekId()).toBe('week-uuid-1');
+    expect(component.weekDays().length).toBe(7);
+    expect(component.weekDays()[0].date).toBe('2026-11-30');
+    expect(component.weekDays()[6].date).toBe('2026-12-06');
 
     const shiftCards = fixture.nativeElement.querySelectorAll('[data-testid="shift-card"]');
     expect(shiftCards.length).toBe(1);
@@ -146,11 +149,24 @@ describe('PlanningBoard', () => {
     expect(component.selectedWeekId()).toBe('week-uuid-3');
   });
 
-  it('should trigger schedule generation and reload shifts for current week', () => {
+  it('should generate full standard week shifts and assign employees in one action', () => {
+    shiftServiceStub.create.mockImplementation((dto) =>
+      of({ id: 'created-id', assignedEmployeeIds: [], ...dto })
+    );
+
+    component.onGenerateFullWeek();
+    fixture.detectChanges();
+
+    expect(shiftServiceStub.create).toHaveBeenCalledTimes(84);
+    expect(weekServiceStub.generateSchedule).toHaveBeenCalledWith('week-uuid-1', 1);
+    expect(shiftServiceStub.getByWeek).toHaveBeenCalledTimes(2);
+  });
+
+  it('should trigger schedule assignment on existing shifts for current week', () => {
     component.onGenerateSchedule();
     fixture.detectChanges();
 
-    expect(weekServiceStub.generateSchedule).toHaveBeenCalledWith('week-uuid-1');
+    expect(weekServiceStub.generateSchedule).toHaveBeenCalledWith('week-uuid-1', 1);
     expect(shiftServiceStub.getByWeek).toHaveBeenCalledTimes(2);
   });
 
