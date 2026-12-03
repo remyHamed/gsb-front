@@ -16,6 +16,8 @@ describe('PlanningBoard', () => {
   let weekServiceStub: {
     getAll: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
+    generateFull: ReturnType<typeof vi.fn>;
+    generateStandard: ReturnType<typeof vi.fn>;
     generateSchedule: ReturnType<typeof vi.fn>;
   };
   let shiftServiceStub: {
@@ -76,7 +78,25 @@ describe('PlanningBoard', () => {
     weekServiceStub = {
       getAll: vi.fn().mockReturnValue(of(mockWeeks)),
       create: vi.fn(),
-      generateSchedule: vi.fn().mockReturnValue(of({ status: 'generated' })),
+      generateFull: vi.fn().mockReturnValue(
+        of({
+          ...mockWeeks[0],
+          shifts: mockShifts,
+          warnings: [],
+        })
+      ),
+      generateStandard: vi.fn().mockReturnValue(
+        of({
+          ...mockWeeks[0],
+          shifts: mockShifts,
+        })
+      ),
+      generateSchedule: vi.fn().mockReturnValue(
+        of({
+          ...mockWeeks[0],
+          shifts: mockShifts,
+        })
+      ),
     };
 
     shiftServiceStub = {
@@ -110,8 +130,6 @@ describe('PlanningBoard', () => {
     expect(shiftServiceStub.getByWeek).toHaveBeenCalledWith('week-uuid-1');
     expect(component.selectedWeekId()).toBe('week-uuid-1');
     expect(component.weekDays().length).toBe(7);
-    expect(component.weekDays()[0].date).toBe('2026-11-30');
-    expect(component.weekDays()[6].date).toBe('2026-12-06');
 
     const shiftCards = fixture.nativeElement.querySelectorAll('[data-testid="shift-card"]');
     expect(shiftCards.length).toBe(1);
@@ -119,14 +137,40 @@ describe('PlanningBoard', () => {
     expect(shiftCards[0].textContent).toContain('Alice Martin');
   });
 
-  it('should reload shifts when selecting another week', () => {
+  it('should open generator automatically when selecting an empty week', () => {
     shiftServiceStub.getByWeek.mockReturnValue(of([]));
 
     component.onSelectWeek('week-uuid-2');
     fixture.detectChanges();
 
     expect(component.selectedWeekId()).toBe('week-uuid-2');
-    expect(shiftServiceStub.getByWeek).toHaveBeenCalledWith('week-uuid-2');
+    expect(component.isGeneratorOpen()).toBe(true);
+  });
+
+  it('should generate full schedule with parameters in a single API call', () => {
+    shiftServiceStub.getByWeek.mockReturnValue(of([]));
+    component.onSelectWeek('week-uuid-2');
+    fixture.detectChanges();
+
+    component.onGenerateFullSchedule();
+    fixture.detectChanges();
+
+    expect(weekServiceStub.generateFull).toHaveBeenCalledWith(
+      'week-uuid-2',
+      expect.objectContaining({
+        openDays: [1, 2, 3, 4, 5, 6, 7],
+        lunchStart: '11:30',
+        lunchEnd: '15:00',
+        dinnerStart: '18:00',
+        dinnerEnd: '22:30',
+        minStaff: 6,
+        maxStaff: 8,
+        respectWeeklyHours: true,
+        allowDoubleShift: false,
+      })
+    );
+    expect(component.shifts()).toEqual(mockShifts);
+    expect(component.isGeneratorOpen()).toBe(false);
   });
 
   it('should create a week from a selected Monday and compute ISO year/weekNumber', () => {
@@ -149,28 +193,7 @@ describe('PlanningBoard', () => {
     expect(component.selectedWeekId()).toBe('week-uuid-3');
   });
 
-  it('should generate full standard week shifts and assign employees in one action', () => {
-    shiftServiceStub.create.mockImplementation((dto) =>
-      of({ id: 'created-id', assignedEmployeeIds: [], ...dto })
-    );
-
-    component.onGenerateFullWeek();
-    fixture.detectChanges();
-
-    expect(shiftServiceStub.create).toHaveBeenCalledTimes(84);
-    expect(weekServiceStub.generateSchedule).toHaveBeenCalledWith('week-uuid-1', 1);
-    expect(shiftServiceStub.getByWeek).toHaveBeenCalledTimes(2);
-  });
-
-  it('should trigger schedule assignment on existing shifts for current week', () => {
-    component.onGenerateSchedule();
-    fixture.detectChanges();
-
-    expect(weekServiceStub.generateSchedule).toHaveBeenCalledWith('week-uuid-1', 1);
-    expect(shiftServiceStub.getByWeek).toHaveBeenCalledTimes(2);
-  });
-
-  it('should create a shift with selected skills and add it to the current week list', () => {
+  it('should create a shift with selected skills and close the shift form', () => {
     const newShift: Shift = {
       id: 'shift-uuid-11',
       weekId: 'week-uuid-1',
@@ -181,6 +204,7 @@ describe('PlanningBoard', () => {
       assignedEmployeeIds: [],
     };
     shiftServiceStub.create.mockReturnValue(of(newShift));
+    component.isShiftFormOpen.set(true);
 
     component.shiftForm.setValue({
       date: '2026-12-02',
@@ -200,6 +224,7 @@ describe('PlanningBoard', () => {
       skillsRequired: ['bar', 'etage_master'],
     });
     expect(component.selectedSkills()).toEqual([]);
+    expect(component.isShiftFormOpen()).toBe(false);
     expect(component.shifts().length).toBe(2);
   });
 

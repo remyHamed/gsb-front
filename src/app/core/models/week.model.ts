@@ -1,13 +1,15 @@
+import { Shift } from './shift.model';
+
 export interface Week {
-  id: string;
-  year: number;
-  weekNumber: number;
-  startDate: string;
-  shiftCount?: number;
+  readonly id: string;
+  readonly year: number;
+  readonly weekNumber: number;
+  readonly startDate: string;
+  readonly shifts?: readonly Shift[];
 }
 
 export interface CreateWeekDto {
-  year: number;
-  weekNumber: number;
-  startDate: string;
+  readonly year: number;
+  readonly weekNumber: number;
+  readonly startDate: string;
 }

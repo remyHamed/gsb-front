@@ -1,8 +1,6 @@
 import { Injectable } from '@angular/core';
-import { CreateShiftDto } from '../models/shift.model';
 import { MondayOption } from '../view-models/monday-option.model';
 import { ScheduledDayOption } from '../view-models/scheduled-day-option.model';
-import { DEFAULT_DAILY_SHIFT_TEMPLATES } from '../view-models/shift-template.model';
 
 const FRENCH_DAYS = [
   'Lundi',
@@ -81,24 +79,5 @@ export class WeekCalendarService {
     }
 
     return days;
-  }
-
-  buildStandardWeekShifts(weekId: string, mondayIsoDate: string): CreateShiftDto[] {
-    const days = this.buildWeekDays(mondayIsoDate);
-    const dtos: CreateShiftDto[] = [];
-
-    for (const day of days) {
-      for (const template of DEFAULT_DAILY_SHIFT_TEMPLATES) {
-        dtos.push({
-          weekId,
-          date: day.date,
-          startTime: template.startTime,
-          endTime: template.endTime,
-          skillsRequired: [...template.skillsRequired],
-        });
-      }
-    }
-
-    return dtos;
   }
 }

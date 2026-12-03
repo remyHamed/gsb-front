@@ -1,7 +1,8 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize, forkJoin, switchMap } from 'rxjs';
+import { finalize } from 'rxjs';
 import { Employee } from '../../../core/models/employee.model';
+
 import { Shift } from '../../../core/models/shift.model';
 import { AVAILABLE_SKILLS, Skill } from '../../../core/models/skill.model';
 import { Week } from '../../../core/models/week.model';
@@ -9,6 +10,8 @@ import { EmployeeService } from '../../../core/services/employeeService';
 import { ShiftService } from '../../../core/services/shift.service';
 import { WeekCalendarService } from '../../../core/services/week-calendar.service';
 import { WeekService } from '../../../core/services/week.service';
+import { DEFAULT_DAILY_SHIFT_TEMPLATES } from '../../../core/view-models/shift-template.model';
+import { DEFAULT_ROLE_COUNTS, GenerateFullScheduleRequest, RoleCounts, ScheduleWarning, WEEKDAY_OPTIONS } from '../../../core/models/schedule generation.model ';
 
 @Component({
   selector: 'app-planning-board',
@@ -25,16 +28,26 @@ export class PlanningBoard implements OnInit {
   private readonly calendarService = inject(WeekCalendarService);
 
   readonly availableSkills = AVAILABLE_SKILLS;
+  readonly weekdayOptions = WEEKDAY_OPTIONS;
 
   readonly weeks = signal<Week[]>([]);
   readonly selectedWeekId = signal<string | null>(null);
   readonly shifts = signal<Shift[]>([]);
   readonly employees = signal<Employee[]>([]);
   readonly selectedSkills = signal<Skill[]>([]);
+  readonly warnings = signal<ScheduleWarning[]>([]);
+
+  readonly openDays = signal<number[]>([1, 2, 3, 4, 5, 6, 7]);
+  readonly roleCounts = signal<RoleCounts>({ ...DEFAULT_ROLE_COUNTS });
+  readonly rolesTotal = computed(() =>
+    Object.values(this.roleCounts()).reduce((sum, n) => sum + (n ?? 0), 0)
+  );
 
   readonly isLoading = signal(false);
   readonly isGenerating = signal(false);
   readonly isWeekFormOpen = signal(false);
+  readonly isShiftFormOpen = signal(false);
+  readonly isGeneratorOpen = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
   readonly selectedWeek = computed(
@@ -44,6 +57,24 @@ export class PlanningBoard implements OnInit {
   readonly weekDays = computed(() => {
     const week = this.selectedWeek();
     return week ? this.calendarService.buildWeekDays(week.startDate) : [];
+  });
+
+  readonly shiftsByDay = computed(() => {
+    const shifts = this.shifts();
+    return this.weekDays().map((day) => ({
+      ...day,
+      shifts: shifts
+        .filter((s) => s.date === day.date)
+        .sort((a, b) => a.startTime.localeCompare(b.startTime)),
+    }));
+  });
+
+  readonly warningByShiftId = computed(() => {
+    const map = new Map<string, ScheduleWarning>();
+    for (const w of this.warnings()) {
+      map.set(w.shiftId, w);
+    }
+    return map;
   });
 
   readonly mondayOptions = computed(() => {
@@ -73,6 +104,17 @@ export class PlanningBoard implements OnInit {
     date: ['', [Validators.required]],
     startTime: ['11:30', [Validators.required]],
     endTime: ['15:00', [Validators.required]],
+  });
+
+  readonly generatorForm = this.fb.nonNullable.group({
+    lunchStart: ['11:30', [Validators.required]],
+    lunchEnd: ['15:00', [Validators.required]],
+    dinnerStart: ['18:00', [Validators.required]],
+    dinnerEnd: ['22:30', [Validators.required]],
+    minStaff: [6, [Validators.required, Validators.min(1), Validators.max(30)]],
+    maxStaff: [8, [Validators.required, Validators.min(1), Validators.max(30)]],
+    respectWeeklyHours: [true],
+    allowDoubleShift: [false],
   });
 
   ngOnInit(): void {
@@ -107,12 +149,59 @@ export class PlanningBoard implements OnInit {
 
   toggleWeekForm(): void {
     this.isWeekFormOpen.update((open) => !open);
+    if (this.isWeekFormOpen()) {
+      this.isShiftFormOpen.set(false);
+    }
+  }
+
+  toggleShiftForm(): void {
+    this.isShiftFormOpen.update((open) => !open);
+    if (this.isShiftFormOpen()) {
+      this.isWeekFormOpen.set(false);
+      this.isGeneratorOpen.set(false);
+    }
+  }
+
+  toggleGenerator(): void {
+    this.isGeneratorOpen.update((open) => !open);
+    if (this.isGeneratorOpen()) {
+      this.isShiftFormOpen.set(false);
+    }
   }
 
   toggleSkill(skill: Skill): void {
     this.selectedSkills.update((skills) =>
       skills.includes(skill) ? skills.filter((s) => s !== skill) : [...skills, skill]
     );
+  }
+
+  toggleDay(day: number): void {
+    this.openDays.update((days) =>
+      days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b)
+    );
+  }
+
+  setRoleCount(skill: Skill, rawValue: string): void {
+    const count = Math.max(0, Math.floor(Number(rawValue)) || 0);
+    this.roleCounts.update((roles) => ({ ...roles, [skill]: count }));
+  }
+
+  generatorError(): string | null {
+    const { minStaff, maxStaff } = this.generatorForm.getRawValue();
+
+    if (this.generatorForm.invalid) {
+      return 'Complète les horaires et les effectifs.';
+    }
+    if (this.openDays().length === 0) {
+      return "Choisis au moins un jour d'ouverture.";
+    }
+    if (minStaff > maxStaff) {
+      return "L'effectif minimum ne peut pas dépasser le maximum.";
+    }
+    if (this.rolesTotal() > maxStaff) {
+      return `La composition (${this.rolesTotal()} postes) dépasse l'effectif maximum (${maxStaff}).`;
+    }
+    return null;
   }
 
   onCreateWeek(): void {
@@ -140,49 +229,93 @@ export class PlanningBoard implements OnInit {
       return;
     }
     this.selectedWeekId.set(weekId);
+    this.isShiftFormOpen.set(false);
     this.shiftForm.patchValue({ date: '' });
+    this.warnings.set([]);
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
     this.shiftService
       .getByWeek(weekId)
-      .pipe(
-        finalize(() => {
-          this.isLoading.set(false);
-        })
-      )
+      .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: (shifts) => this.shifts.set(shifts),
+        next: (shifts) => {
+          this.shifts.set(shifts);
+          this.isGeneratorOpen.set(shifts.length === 0);
+        },
         error: () => this.errorMessage.set('Impossible de charger les créneaux de cette semaine.'),
       });
   }
 
-  onGenerateFullWeek(): void {
-    const week = this.selectedWeek();
-    if (!week || this.isGenerating()) {
+  onGenerateFullSchedule(): void {
+    const weekId = this.selectedWeekId();
+    if (!weekId || this.isGenerating() || this.generatorError() !== null) {
       return;
     }
 
-    const shiftDtos = this.calendarService.buildStandardWeekShifts(week.id, week.startDate);
+    if (
+      this.shifts().length > 0 &&
+      !window.confirm('Le planning actuel de cette semaine sera remplacé. Continuer ?')
+    ) {
+      return;
+    }
+
+    const roles: RoleCounts = {};
+    for (const [skill, count] of Object.entries(this.roleCounts())) {
+      if (count && count > 0) {
+        roles[skill as Skill] = count;
+      }
+    }
+
+    const payload: GenerateFullScheduleRequest = {
+      ...this.generatorForm.getRawValue(),
+      openDays: this.openDays(),
+      roles,
+    };
+
     this.isGenerating.set(true);
     this.errorMessage.set(null);
 
-    forkJoin(shiftDtos.map((dto) => this.shiftService.create(dto)))
-      .pipe(
-        switchMap(() => this.weekService.generateSchedule(week.id, 1)),
-        switchMap(() => this.shiftService.getByWeek(week.id)),
-        finalize(() => {
-          this.isGenerating.set(false);
-        })
-      )
+    this.weekService
+      .generateFull(weekId, payload)
+      .pipe(finalize(() => this.isGenerating.set(false)))
       .subscribe({
-        next: (updatedShifts) => this.shifts.set(updatedShifts),
-        error: () =>
-          this.errorMessage.set('Erreur lors de la génération automatique de la semaine type.'),
+        next: (week) => {
+          this.shifts.set([...week.shifts]);
+          this.warnings.set(week.warnings ?? []);
+          this.isGeneratorOpen.set(false);
+        },
+        error: (err) =>
+          this.errorMessage.set(
+            err?.error?.detail ??
+              err?.error?.message ??
+              "Erreur lors de la génération de l'emploi du temps."
+          ),
       });
   }
 
-  onGenerateSchedule(): void {
+  onGenerateStandardWeek(): void {
+    const weekId = this.selectedWeekId();
+    if (!weekId || this.isGenerating()) {
+      return;
+    }
+
+    this.isGenerating.set(true);
+    this.errorMessage.set(null);
+
+    this.weekService
+      .generateStandard(weekId, DEFAULT_DAILY_SHIFT_TEMPLATES)
+      .pipe(finalize(() => this.isGenerating.set(false)))
+      .subscribe({
+        next: (updatedWeek) => {
+          this.shifts.set([...(updatedWeek.shifts ?? [])]);
+        },
+        error: () =>
+          this.errorMessage.set('Erreur lors de la génération automatique de la semaine.'),
+      });
+  }
+
+  onAssignRemaining(): void {
     const weekId = this.selectedWeekId();
     if (!weekId || this.isGenerating()) {
       return;
@@ -193,15 +326,12 @@ export class PlanningBoard implements OnInit {
 
     this.weekService
       .generateSchedule(weekId, 1)
-      .pipe(
-        switchMap(() => this.shiftService.getByWeek(weekId)),
-        finalize(() => {
-          this.isGenerating.set(false);
-        })
-      )
+      .pipe(finalize(() => this.isGenerating.set(false)))
       .subscribe({
-        next: (updatedShifts) => this.shifts.set(updatedShifts),
-        error: () => this.errorMessage.set('Erreur lors de la génération automatique du planning.'),
+        next: (updatedWeek) => {
+          this.shifts.set([...(updatedWeek.shifts ?? [])]);
+        },
+        error: () => this.errorMessage.set("Erreur lors de l'assignation de l'équipe."),
       });
   }
 
@@ -226,6 +356,7 @@ export class PlanningBoard implements OnInit {
           this.shifts.update((list) => [...list, created]);
           this.shiftForm.reset({ date: '', startTime: '11:30', endTime: '15:00' });
           this.selectedSkills.set([]);
+          this.isShiftFormOpen.set(false);
         },
         error: () => this.errorMessage.set('Impossible de créer le créneau.'),
       });
@@ -264,5 +395,21 @@ export class PlanningBoard implements OnInit {
 
   getEmployeeName(employeeId: string): string {
     return this.employeeNameMap().get(employeeId) ?? `Employé #${employeeId}`;
+  }
+
+  serviceLabel(shift: Shift): string {
+    return shift.startTime < '16:00' ? 'Midi' : 'Soir';
+  }
+
+  describeMissing(warning: ScheduleWarning | undefined): string {
+    if (!warning) {
+      return '';
+    }
+    return Object.entries(warning.missingSkills)
+      .map(([skill, count]) => {
+        const label = AVAILABLE_SKILLS.find((s) => s.value === skill)?.label ?? skill;
+        return `${label} ×${count}`;
+      })
+      .join(', ');
   }
 }

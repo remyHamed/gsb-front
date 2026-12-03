@@ -2,7 +2,7 @@
   <header class="planning-header">
     <div>
       <h1>Planning Hebdomadaire</h1>
-      <p class="subtitle">Visualisez, créez et générez automatiquement les créneaux de service</p>
+      <p class="subtitle">Paramétrez et générez votre planning en un clic</p>
     </div>
 
     <div class="header-actions">
@@ -21,24 +21,6 @@
       <button type="button" class="btn-secondary" (click)="toggleWeekForm()">
         {{ isWeekFormOpen() ? 'Fermer' : '+ Nouvelle semaine' }}
       </button>
-
-      <button
-        type="button"
-        class="btn-primary"
-        [disabled]="!selectedWeekId() || isGenerating()"
-        (click)="onGenerateFullWeek()"
-      >
-        {{ isGenerating() ? 'Génération...' : 'Générer semaine type + équipe' }}
-      </button>
-
-      <button
-        type="button"
-        class="btn-secondary"
-        [disabled]="!selectedWeekId() || isGenerating() || shifts().length === 0"
-        (click)="onGenerateSchedule()"
-      >
-        Assigner l'équipe
-      </button>
     </div>
   </header>
 
@@ -48,10 +30,10 @@
 
   @if (isWeekFormOpen()) {
     <div class="card">
-      <h2>Créer une semaine</h2>
+      <h2>Nouvelle semaine</h2>
       <form [formGroup]="weekForm" (ngSubmit)="onCreateWeek()" class="shift-form">
         <div class="field">
-          <label for="weekStartDate">Semaine (lundi de début)</label>
+          <label for="weekStartDate">Lundi de début</label>
           <select id="weekStartDate" formControlName="startDate">
             <option value="">-- Choisir un lundi --</option>
             @for (monday of mondayOptions(); track monday.startDate) {
@@ -67,107 +49,263 @@
     </div>
   }
 
-  @if (selectedWeekId()) {
-    <div class="card">
-      <h2>Ajouter un créneau (Semaine {{ selectedWeek()?.weekNumber }})</h2>
-      <form [formGroup]="shiftForm" (ngSubmit)="onCreateShift()" class="shift-form">
-        <div class="field">
-          <label for="date">Jour de la semaine</label>
-          <select id="date" formControlName="date">
-            <option value="">-- Choisir un jour --</option>
-            @for (day of weekDays(); track day.date) {
-              <option [value]="day.date">{{ day.label }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="startTime">Début</label>
-          <input id="startTime" type="time" formControlName="startTime" />
-        </div>
-
-        <div class="field">
-          <label for="endTime">Fin</label>
-          <input id="endTime" type="time" formControlName="endTime" />
-        </div>
-
-        <div class="field chips-field">
-          <span class="field-label">Compétences requises</span>
-          <div class="chips-group">
-            @for (skill of availableSkills; track skill.value) {
-              <label class="chip" [class.selected]="selectedSkills().includes(skill.value)">
-                <input
-                  type="checkbox"
-                  [checked]="selectedSkills().includes(skill.value)"
-                  (change)="toggleSkill(skill.value)"
-                />
-                {{ skill.label }}
-              </label>
-            }
-          </div>
-        </div>
-
-        <button type="submit" class="btn-secondary" [disabled]="shiftForm.invalid">
-          Ajouter créneau
-        </button>
-      </form>
-    </div>
-  }
-
   @if (isLoading()) {
     <p class="empty-state">Chargement du planning...</p>
-  } @else if (shifts().length === 0) {
-    <div class="card empty-state">
-      Aucun créneau programmé pour cette semaine. Cliquez sur « Générer semaine type + équipe » ou ajoutez un créneau ci-dessus.
-    </div>
-  } @else {
-    <div class="shifts-grid">
-      @for (shift of shifts(); track shift.id) {
-        <article class="shift-card" data-testid="shift-card">
-          <div class="shift-top">
-            <span class="shift-date">{{ shift.date }}</span>
-            <button type="button" class="btn-icon-danger" (click)="onDeleteShift(shift.id)" title="Supprimer">
-              ✕
-            </button>
-          </div>
+  } @else if (selectedWeekId()) {
+    <div class="toolbar-actions">
+      <button type="button" class="btn-primary" (click)="toggleGenerator()">
+        {{ isGeneratorOpen() ? 'Masquer le générateur' : 'Générer l’emploi du temps' }}
+      </button>
 
-          <div class="shift-time">{{ shift.startTime }} - {{ shift.endTime }}</div>
+      <button type="button" class="btn-secondary" (click)="toggleShiftForm()">
+        {{ isShiftFormOpen() ? 'Annuler' : '+ Ajouter un créneau' }}
+      </button>
 
-          @if (shift.skillsRequired.length > 0) {
-            <div class="badges">
-              @for (skill of shift.skillsRequired; track skill) {
-                <span class="badge">{{ skill }}</span>
-              }
-            </div>
-          }
-
-          <div class="assigned-block">
-            <span class="assigned-label">Équipe assignée :</span>
-            @if (shift.assignedEmployeeIds.length === 0) {
-              <span class="unassigned">Non assigné</span>
-            } @else {
-              <ul class="assigned-list">
-                @for (empId of shift.assignedEmployeeIds; track empId) {
-                  <li>{{ getEmployeeName(empId) }}</li>
-                }
-              </ul>
-            }
-
-            @if (getAvailableEmployeesForShift(shift).length > 0) {
-              <select
-                class="assign-select"
-                [attr.aria-label]="'Assigner un employé au créneau ' + shift.id"
-                (change)="onAssignEmployee(shift.id, $any($event.target).value); $any($event.target).value = ''"
-              >
-                <option value="">+ Assigner un employé</option>
-                @for (emp of getAvailableEmployeesForShift(shift); track emp.id) {
-                  <option [value]="emp.id">{{ emp.firstName }} {{ emp.lastName }}</option>
-                }
-              </select>
-            }
-          </div>
-        </article>
+      @if (shifts().length > 0) {
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="isGenerating()"
+          (click)="onAssignRemaining()"
+        >
+          {{ isGenerating() ? 'Assignation...' : "Compléter l'équipe" }}
+        </button>
       }
     </div>
+
+    @if (isGeneratorOpen()) {
+      <div class="card generator-card">
+        <h2>Générateur d'emploi du temps — Semaine {{ selectedWeek()?.weekNumber }}</h2>
+
+        <form [formGroup]="generatorForm" (ngSubmit)="onGenerateFullSchedule()" class="generator-form">
+          <div class="gen-section">
+            <span class="field-label">Jours d'ouverture</span>
+            <div class="chips-group">
+              @for (day of weekdayOptions; track day.value) {
+                <label class="chip" [class.selected]="openDays().includes(day.value)">
+                  <input
+                    type="checkbox"
+                    [checked]="openDays().includes(day.value)"
+                    (change)="toggleDay(day.value)"
+                  />
+                  {{ day.label }}
+                </label>
+              }
+            </div>
+          </div>
+
+          <div class="gen-grid">
+            <div class="field">
+              <label for="lunchStart">Début Midi</label>
+              <input id="lunchStart" type="time" formControlName="lunchStart" />
+            </div>
+
+            <div class="field">
+              <label for="lunchEnd">Fin Midi</label>
+              <input id="lunchEnd" type="time" formControlName="lunchEnd" />
+            </div>
+
+            <div class="field">
+              <label for="dinnerStart">Début Soir</label>
+              <input id="dinnerStart" type="time" formControlName="dinnerStart" />
+            </div>
+
+            <div class="field">
+              <label for="dinnerEnd">Fin Soir</label>
+              <input id="dinnerEnd" type="time" formControlName="dinnerEnd" />
+            </div>
+
+            <div class="field">
+              <label for="minStaff">Effectif min / service</label>
+              <input id="minStaff" type="number" min="1" max="30" formControlName="minStaff" />
+            </div>
+
+            <div class="field">
+              <label for="maxStaff">Effectif max / service</label>
+              <input id="maxStaff" type="number" min="1" max="30" formControlName="maxStaff" />
+            </div>
+          </div>
+
+          <div class="gen-section">
+            <span class="field-label">
+              Composition obligatoire par service ({{ rolesTotal() }} postes définis)
+            </span>
+            <div class="roles-grid">
+              @for (skill of availableSkills; track skill.value) {
+                <div class="role-item">
+                  <label [for]="'role-' + skill.value">{{ skill.label }}</label>
+                  <input
+                    [id]="'role-' + skill.value"
+                    type="number"
+                    min="0"
+                    max="15"
+                    [value]="roleCounts()[skill.value] ?? 0"
+                    (input)="setRoleCount(skill.value, $any($event.target).value)"
+                  />
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="gen-options">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="respectWeeklyHours" />
+              Respecter la limite d'heures hebdomadaires
+            </label>
+
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="allowDoubleShift" />
+              Autoriser midi + soir le même jour (coupure)
+            </label>
+          </div>
+
+          @if (generatorError()) {
+            <p class="validation-hint">{{ generatorError() }}</p>
+          }
+
+          <div class="gen-submit">
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="isGenerating() || generatorError() !== null"
+            >
+              {{ isGenerating() ? 'Génération en cours...' : "Générer l'emploi du temps" }}
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+
+    @if (isShiftFormOpen()) {
+      <div class="card">
+        <h2>Nouveau créneau — Semaine {{ selectedWeek()?.weekNumber }}</h2>
+        <form [formGroup]="shiftForm" (ngSubmit)="onCreateShift()" class="shift-form">
+          <div class="field">
+            <label for="date">Jour</label>
+            <select id="date" formControlName="date">
+              <option value="">-- Choisir un jour --</option>
+              @for (day of weekDays(); track day.date) {
+                <option [value]="day.date">{{ day.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="startTime">Début</label>
+            <input id="startTime" type="time" formControlName="startTime" />
+          </div>
+
+          <div class="field">
+            <label for="endTime">Fin</label>
+            <input id="endTime" type="time" formControlName="endTime" />
+          </div>
+
+          <div class="field chips-field">
+            <span class="field-label">Poste / compétence requise</span>
+            <div class="chips-group">
+              @for (skill of availableSkills; track skill.value) {
+                <label class="chip" [class.selected]="selectedSkills().includes(skill.value)">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedSkills().includes(skill.value)"
+                    (change)="toggleSkill(skill.value)"
+                  />
+                  {{ skill.label }}
+                </label>
+              }
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" [disabled]="shiftForm.invalid">
+            Enregistrer le créneau
+          </button>
+        </form>
+      </div>
+    }
+
+    @if (shifts().length === 0 && !isGeneratorOpen() && !isShiftFormOpen()) {
+      <div class="card empty-state">
+        Aucun créneau programmé pour la semaine {{ selectedWeek()?.weekNumber }}.
+      </div>
+    } @else if (shifts().length > 0) {
+      <div class="days-board">
+        @for (day of shiftsByDay(); track day.date) {
+          <section class="day-column">
+            <h3 class="day-title">{{ day.label }}</h3>
+
+            @if (day.shifts.length === 0) {
+              <p class="day-empty">Fermé / Aucun service</p>
+            } @else {
+              @for (shift of day.shifts; track shift.id) {
+                @let warning = warningByShiftId().get(shift.id);
+                <article
+                  class="shift-card"
+                  [class.has-warning]="!!warning"
+                  data-testid="shift-card"
+                >
+                  <div class="shift-top">
+                    <span class="service-tag">{{ serviceLabel(shift) }}</span>
+                    <span class="shift-time">{{ shift.startTime }} - {{ shift.endTime }}</span>
+                    <button
+                      type="button"
+                      class="btn-icon-danger"
+                      (click)="onDeleteShift(shift.id)"
+                      title="Supprimer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  @if (warning) {
+                    <div class="shift-warning" role="status">
+                      Effectif : {{ warning.staffCount }}/{{ warning.minStaff }}
+                      @if (describeMissing(warning)) {
+                        <span>— Manque : {{ describeMissing(warning) }}</span>
+                      }
+                    </div>
+                  }
+
+                  @if (shift.skillsRequired.length > 0) {
+                    <div class="badges">
+                      @for (skill of shift.skillsRequired; track skill) {
+                        <span class="badge">{{ skill }}</span>
+                      }
+                    </div>
+                  }
+
+                  <div class="assigned-block">
+                    <span class="assigned-label">
+                      Équipe ({{ shift.assignedEmployeeIds.length }}) :
+                    </span>
+                    @if (shift.assignedEmployeeIds.length === 0) {
+                      <span class="unassigned">Non assigné</span>
+                    } @else {
+                      <ul class="assigned-list">
+                        @for (empId of shift.assignedEmployeeIds; track empId) {
+                          <li>{{ getEmployeeName(empId) }}</li>
+                        }
+                      </ul>
+                    }
+
+                    @if (getAvailableEmployeesForShift(shift).length > 0) {
+                      <select
+                        class="assign-select"
+                        [attr.aria-label]="'Assigner un employé au créneau ' + shift.id"
+                        (change)="onAssignEmployee(shift.id, $any($event.target).value); $any($event.target).value = ''"
+                      >
+                        <option value="">+ Ajouter un employé</option>
+                        @for (emp of getAvailableEmployeesForShift(shift); track emp.id) {
+                          <option [value]="emp.id">{{ emp.firstName }} {{ emp.lastName }}</option>
+                        }
+                      </select>
+                    }
+                  </div>
+                </article>
+              }
+            }
+          </section>
+        }
+      </div>
+    }
   }
 </section>
